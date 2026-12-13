@@ -107,7 +107,7 @@ describe('pinned upstream packages', () => {
 
     await scaffoldHybridFrontend(
       offlineConfig(targetDir),
-      path.join(process.cwd(), 'templates'),
+      path.resolve(process.cwd(), '../../templates'),
       '3000'
     );
 
