@@ -25,12 +25,13 @@ import {
 } from './types.js';
 import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProjectName } from './project-target.js';
 import { CLI_VERSION } from './version.js';
+import { resolveAliasedOption } from './cli-options.js';
 
 export async function run() {
   // Handle graceful Ctrl+C
   process.on('SIGINT', () => {
     p.cancel(pc.yellow('Operation cancelled by user.'));
-    process.exit(0);
+    process.exit(130);
   });
 
   const program = new Command();
@@ -73,6 +74,15 @@ export async function run() {
 
   const options = program.opts();
   const rawArgName = program.args[0];
+  // Alias flags must agree; conflicting values are an error, never a
+  // silent pick (applies to dry-run, preset, and default flows alike).
+  const databaseOption = resolveAliasedOption(options.database, options.db, '--database', '--db');
+  const packageManagerOption = resolveAliasedOption(
+    options.packageManager,
+    options.pm,
+    '--package-manager',
+    '--pm',
+  );
 
   const hasSelectionFlags =
     options.backend !== undefined ||
@@ -89,10 +99,8 @@ export async function run() {
       backend: options.backend,
       arch: options.arch,
       frontend: options.frontend,
-      database: options.database,
-      db: options.db,
-      packageManager: options.packageManager,
-      pm: options.pm,
+      database: databaseOption,
+      packageManager: packageManagerOption,
     });
     console.log(formatPlanText(plan));
     return;
@@ -121,9 +129,15 @@ export async function run() {
     }
     const targetDir = resolveProjectTarget(process.cwd(), projectName);
     assertTargetDirectoryIsAvailable(targetDir);
-    const packageManager = options.packageManager || options.pm;
+    const packageManager = packageManagerOption;
     if (packageManager && !['pnpm', 'npm', 'bun'].includes(packageManager)) {
       throw new Error(`Unsupported package manager: ${packageManager}`);
+    }
+    if (options.offline) {
+      p.log.info(pc.dim('Presets are generated from bundled blueprints; no downloads are needed.'));
+    }
+    if (options.ai === false) {
+      p.log.info(pc.dim('Presets do not include AI skills or MCP setup; --no-ai has no effect here.'));
     }
     await scaffoldStack(
       {
@@ -140,11 +154,13 @@ export async function run() {
     return;
   }
 
-  console.clear();
+  if (process.stdout.isTTY) {
+    console.clear();
+  }
   p.intro(pc.bgCyan(pc.black(' CREATE-TEMPLATE ')) + pc.bold(' Universal Fullstack & AI Agent Scaffolder'));
 
   let projectName = rawArgName || 'my-p-app';
-  let packageManager: PackageManager = (options.packageManager as PackageManager) || (options.pm as PackageManager) || 'pnpm';
+  let packageManager: PackageManager = (packageManagerOption as PackageManager) || 'pnpm';
   const backendType = (options.backend as BackendType) || 'dotnet';
   const defaultArchByBackend: Record<BackendType, string> = {
     dotnet: 'webapi-ddd',
@@ -156,7 +172,7 @@ export async function run() {
     architecture: options.arch || defaultArchByBackend[backendType],
     version: '8.0',
   };
-  let database: DatabaseChoice = (options.database as DatabaseChoice) || (options.db as DatabaseChoice) || 'postgres';
+  let database: DatabaseChoice = (databaseOption as DatabaseChoice) || 'postgres';
   let frontend: { type: FrontendType; features: FrontendFeatures } = {
     type: (options.frontend as FrontendType) || 'vue3',
     features: {
@@ -179,7 +195,9 @@ export async function run() {
     mcp: true,
   };
 
-  const isInteractive = !options.yes && process.stdin.isTTY;
+  // Explicit selection flags mean scripted use: honor them with defaults
+  // for the rest instead of opening prompts that would ignore the flags.
+  const isInteractive = !options.yes && !hasSelectionFlags && process.stdin.isTTY;
 
   if (isInteractive) {
     // 1. Project Name
@@ -258,9 +276,9 @@ export async function run() {
   try {
     await scaffoldProject(config);
     scaffoldSpinner.stop(pc.green('Project assembled successfully.'));
-  } catch (err: any) {
+  } catch (err: unknown) {
     scaffoldSpinner.stop(pc.red('Scaffolding failed.'));
-    p.log.error(err.message || String(err));
+    p.log.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 

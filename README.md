@@ -139,6 +139,11 @@ npx @thienhn/create-template my-app --dry-run \
 npx @thienhn/create-template my-app --offline --no-ai --yes
 ```
 
+Passing explicit selection flags (`--backend`, `--arch`, `--frontend`,
+`--database`) also runs non-interactively, with defaults for anything not
+specified. Alias flags must agree: `--database` with a different `--db`
+value is an error, not a silent pick.
+
 See the [command reference](docs/reference/commands.md) and the
 [automation guide](docs/getting-started/automation.md) for every option
 and default.

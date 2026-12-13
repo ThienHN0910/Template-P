@@ -8,13 +8,11 @@ export function generateDockerCompose(config: ProjectConfig): string | null {
   const dbName = `${config.projectName.replace(/[^a-zA-Z0-9]/g, '_')}_db`;
 
   if (config.database === 'postgres') {
-    return `version: '3.8'
-
-services:
+    return `services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     container_name: ${config.projectName}-postgres
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -30,9 +28,9 @@ services:
       retries: 5
 
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.20
     container_name: ${config.projectName}-pgadmin
-    restart: always
+    restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
@@ -47,13 +45,11 @@ volumes:
   }
 
   if (config.database === 'mysql') {
-    return `version: '3.8'
-
-services:
+    return `services:
   mysql:
     image: mysql:8.4
     container_name: ${config.projectName}-mysql
-    restart: always
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: ${dbName}
@@ -68,9 +64,9 @@ services:
       retries: 5
 
   adminer:
-    image: adminer:latest
+    image: adminer:6
     container_name: ${config.projectName}-adminer
-    restart: always
+    restart: unless-stopped
     ports:
       - '8080:8080'
     depends_on:

@@ -5,6 +5,26 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Fixed (final hardening pass)
+
+- Conflicting alias flags (`--database` vs `--db`, `--package-manager` vs
+  `--pm`) now error instead of silently picking one; explicit selection
+  flags run non-interactively with defaults for the rest instead of opening
+  prompts that ignored them. `--preset --offline`/`--no-ai` now explain
+  themselves, Ctrl+C exits 130, and a target path that is a file is
+  reported as such.
+- Generated `docker-compose.yml` pins the pgAdmin/Adminer images instead of
+  `:latest`, drops the obsolete Compose `version` key, uses
+  `restart: unless-stopped`, and aligns PostgreSQL on 17-alpine with the
+  preset surface.
+- JSON merge operations replace arrays wholesale instead of merging them
+  index-wise, which could keep stale workspace entries.
+- CI and publish workflows now set up the .NET 10 SDK explicitly (the test
+  suite builds generated `net10.0` projects), CI verifies Node 22 and 24,
+  and workflows carry timeouts and concurrency guards.
+- Dependencies updated within their existing ranges: `@clack/prompts` 1.9,
+  `commander` 15.1, `execa` 10.2, `vitest` 5.1, `@types/node` 26.6.12.
+
 ### Changed
 
 - Repository and npm package READMEs were rewritten as standard

@@ -38,7 +38,11 @@ export function assertTargetDirectoryIsAvailable(targetDirectory: string): void 
     return;
   }
 
-  if (!fs.statSync(targetDirectory).isDirectory() || fs.readdirSync(targetDirectory).length > 0) {
+  if (!fs.statSync(targetDirectory).isDirectory()) {
+    throw new Error(`Target path already exists and is not a directory: ${targetDirectory}`);
+  }
+
+  if (fs.readdirSync(targetDirectory).length > 0) {
     throw new Error(`Target directory already exists and is not empty: ${targetDirectory}`);
   }
 }
