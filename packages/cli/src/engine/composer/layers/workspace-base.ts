@@ -134,7 +134,7 @@ export function getWorkspaceBaseOperations(
     case 'sqlite':
       envExampleContent = [
         `PROJECT_NAME=${projectName}`,
-        'DATABASE_URL=file:./app.db',
+        backend === 'python' ? 'DATABASE_URL=sqlite+aiosqlite:///./app.db' : 'DATABASE_URL=file:./app.db',
         ...(backend === 'dotnet' ? ['CONNECTION_STRING=Data Source=app.db'] : []),
       ].join('\n') + '\n';
       composeContent = null;
