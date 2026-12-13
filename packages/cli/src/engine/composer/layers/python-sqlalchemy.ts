@@ -23,6 +23,8 @@ export function getPythonSqlAlchemyOperations(
       defaultDbUrl = 'mssql+aioodbc://localhost:1433/app';
       urlRewrite = `if DATABASE_URL.startswith("mssql://"):
     DATABASE_URL = DATABASE_URL.replace("mssql://", "mssql+aioodbc://", 1)
+elif DATABASE_URL.startswith("sqlserver://"):
+    DATABASE_URL = DATABASE_URL.replace("sqlserver://", "mssql+aioodbc://", 1)
 `;
       break;
     case 'sqlite':

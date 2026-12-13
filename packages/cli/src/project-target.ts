@@ -26,7 +26,12 @@ export function resolveProjectTarget(parentDirectory: string, projectName: strin
   const target = path.resolve(parent, projectName);
   const relativeTarget = path.relative(parent, target);
 
-  if (relativeTarget.length === 0 || relativeTarget.startsWith(`..${path.sep}`) || path.isAbsolute(relativeTarget)) {
+  if (
+    relativeTarget.length === 0 ||
+    relativeTarget === '..' ||
+    relativeTarget.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relativeTarget)
+  ) {
     throw new Error('Project target must be a new directory directly inside the current working directory.');
   }
 
@@ -38,7 +43,11 @@ export function assertTargetDirectoryIsAvailable(targetDirectory: string): void 
     return;
   }
 
-  if (!fs.statSync(targetDirectory).isDirectory()) {
+  const targetStat = fs.lstatSync(targetDirectory);
+  if (targetStat.isSymbolicLink()) {
+    throw new Error(`Target path is a symbolic link and will not be followed: ${targetDirectory}`);
+  }
+  if (!targetStat.isDirectory()) {
     throw new Error(`Target path already exists and is not a directory: ${targetDirectory}`);
   }
 

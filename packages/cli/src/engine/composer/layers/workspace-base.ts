@@ -1,5 +1,10 @@
 import type { FileOperation } from '../operations.js';
 
+/** Escape a command for embedding inside a double-quoted shell argument. */
+export function escapeForDoubleQuotes(command: string): string {
+  return command.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
 export function getWorkspaceBaseOperations(
   projectName: string,
   packageManager: string,
@@ -66,7 +71,9 @@ export function getWorkspaceBaseOperations(
         'DB_NAME=appdb',
         'DB_USER=sa',
         'DB_PASSWORD=<db_password>',
-        'DATABASE_URL=sqlserver://sa:<db_password>@localhost:1433/appdb',
+        backend === 'python'
+          ? 'DATABASE_URL=mssql+aioodbc://sa:<db_password>@localhost:1433/appdb?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes'
+          : 'DATABASE_URL=sqlserver://sa:<db_password>@localhost:1433/appdb',
         ...(backend === 'dotnet' ? ['CONNECTION_STRING=Server=localhost,1433;Database=appdb;User Id=sa;Password=<db_password>;TrustServerCertificate=True;'] : []),
       ].join('\n') + '\n';
 
@@ -199,7 +206,7 @@ export function getWorkspaceBaseOperations(
     'dev:backend': backendDev,
     ...(hasFrontend ? { 'dev:frontend': frontendDev } : {}),
     dev: hasFrontend
-      ? `concurrently -n "BE,FE" "${backendDev.replace(/"/g, '\\"')}" "${frontendDev}"`
+      ? `concurrently -n "BE,FE" "${escapeForDoubleQuotes(backendDev)}" "${escapeForDoubleQuotes(frontendDev)}"`
       : backendDev,
     ...(hasFrontend ? { 'build:frontend': pmWorkspaceRun('@project/frontend', 'build') } : {}),
     ...(backend === 'node' ? { 'build:backend': pmWorkspaceRun('@project/backend', 'build') } : {}),

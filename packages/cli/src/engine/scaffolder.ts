@@ -12,6 +12,7 @@ import { getDotnetEfSqlServerOperations } from './composer/layers/dotnet-ef-sqls
 import { getDotnetEfMySqlOperations } from './composer/layers/dotnet-ef-mysql.js';
 import { getDotnetEfSqliteOperations } from './composer/layers/dotnet-ef-sqlite.js';
 import { getDotnetMongoDbOperations } from './composer/layers/dotnet-mongodb.js';
+import { getDotnetInMemoryOperations } from './composer/layers/dotnet-inmemory.js';
 import { getNodePrismaOperations } from './composer/layers/node-prisma.js';
 import { getNodeMongoOperations } from './composer/layers/node-mongodb.js';
 import { getPythonSqlAlchemyOperations } from './composer/layers/python-sqlalchemy.js';
@@ -37,7 +38,11 @@ export function assertScaffoldTargetIsAvailable(targetDir: string): void {
   if (!fs.existsSync(targetDir)) {
     return;
   }
-if (!fs.lstatSync(targetDir).isDirectory()) {
+  const targetStat = fs.lstatSync(targetDir);
+  if (targetStat.isSymbolicLink()) {
+    throw new Error(`Target path is a symbolic link and will not be followed: ${targetDir}`);
+  }
+  if (!targetStat.isDirectory()) {
     throw new Error(`Target path already exists and is not a directory: ${targetDir}`);
   }
 
@@ -106,6 +111,10 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
       operations.push(...getDotnetEfSqliteOperations());
     } else if (resolution.resolvedIds.includes('database/mongodb')) {
       operations.push(...getDotnetMongoDbOperations());
+    } else if (resolution.resolvedIds.includes('architecture/clean')) {
+      // No database selected: the API still references Infrastructure,
+      // so emit the in-memory persistence layer to keep it buildable.
+      operations.push(...getDotnetInMemoryOperations());
     }
   } else if (normalizedConfig.backend.runtime === 'node') {
     if (resolution.resolvedIds.includes('database/postgresql')) {
