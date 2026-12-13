@@ -36,7 +36,9 @@ export const NPM_VERSIONS = {
   next: '^15.5.29',
   'next-themes': '^0.4.6',
   nuxt: '^3.21.11',
-  jsdom: '^31.3.0',
+  // Exact: 31.3.0 is too fresh for pnpm minimumReleaseAge and makes
+  // first install mutate pnpm-workspace.yaml.
+  jsdom: '31.2.0',
   pinia: '^4.1.0',
   prettier: '^3.10.2',
   prisma: '^7.10.1',
