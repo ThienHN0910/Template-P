@@ -142,4 +142,9 @@ export const DOCKER_IMAGES = {
   mysql: 'mysql:8.4',
   sqlserver: 'mcr.microsoft.com/mssql/server:2022-latest',
   mongodb: 'mongo:7',
+  minio: 'minio/minio:RELEASE.2025-02-18T16-25-55Z',
+  redis: 'redis:7.4-alpine',
+  mailpit: 'axllent/mailpit:v1.22',
+  otelCollector: 'otel/opentelemetry-collector-contrib:0.120.0',
+  nginx: 'nginx:1.27-alpine',
 } as const;

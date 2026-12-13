@@ -27,8 +27,8 @@ import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProject
 import { CLI_VERSION } from './version.js';
 import { resolveAliasedOption } from './cli-options.js';
 import { BUILTIN_PRESETS, EXPERIMENTAL_PRESETS, GOLDEN_PRESETS } from './engine/configuration/presets.js';
-import { executeDryRun, formatPlanText, scaffoldStack } from './engine/index.js';
-import type { ExecutionPlan, StackConfiguration, ScaffoldStackOptions } from './engine/index.js';
+import { executeDryRun, formatPlanText, normalizeQualityGate, scaffoldStack } from './engine/index.js';
+import type { CiProvider, ExecutionPlan, StackConfiguration, ScaffoldStackOptions } from './engine/index.js';
 import { installAiContext, type InstallAiContextOptions, type InstallAiContextResult } from './ai-context.js';
 
 export class CliError extends Error {
@@ -131,6 +131,16 @@ export function createCliProgram(): Command {
       ).choices(Object.keys(BUILTIN_PRESETS)),
     )
     .option('--offline', 'Use vendored blueprints and skip remote generator downloads', false)
+    .addOption(
+      new Option('--ci <provider>', 'CI provider workflow to generate').choices([
+        'github',
+        'gitlab',
+        'both',
+        'none',
+      ]),
+    )
+    .option('--max-file-lines <n>', 'Maximum lines per source file for lint and CI quality gates')
+    .option('--max-fn-lines <n>', 'Maximum lines per function/method for lint and CI quality gates')
     .option(
       '--ai-context [dir]',
       'Drop the curated AI-context bundle (AGENTS.md, CLAUDE.md, Cursor/Copilot rules, skills, pinned MCP) into an existing project directory (default: current directory) without scaffolding an app',
@@ -232,6 +242,19 @@ export async function dispatchCli(
     throw new CliError('--force is only supported together with --ai-context.');
   }
 
+  const maxFileLinesOpt =
+    options.maxFileLines !== undefined ? Number(options.maxFileLines) : undefined;
+  const maxFnLinesOpt = options.maxFnLines !== undefined ? Number(options.maxFnLines) : undefined;
+  const ciOpt = options.ci as CiProvider | undefined;
+
+  if (maxFileLinesOpt !== undefined || maxFnLinesOpt !== undefined) {
+    try {
+      normalizeQualityGate({ maxFileLines: maxFileLinesOpt, maxFnLines: maxFnLinesOpt });
+    } catch (err) {
+      throw new CliError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   if (options.dryRun) {
     const plan = runDryRun({
       preset: options.preset,
@@ -241,6 +264,9 @@ export async function dispatchCli(
       frontend: options.frontend,
       database: databaseOption,
       packageManager: packageManagerOption,
+      ci: ciOpt,
+      maxFileLines: maxFileLinesOpt,
+      maxFnLines: maxFnLinesOpt,
     });
     output.line(formatPlanText(plan));
     return { action: 'dry-run', plan };
@@ -290,6 +316,15 @@ export async function dispatchCli(
           name: projectName,
           packageManager: (packageManager || preset.project.packageManager) as PackageManager,
         },
+        ...(ciOpt ? { ci: { provider: ciOpt } } : {}),
+        ...(maxFileLinesOpt !== undefined || maxFnLinesOpt !== undefined
+          ? {
+              qualityGate: normalizeQualityGate({
+                maxFileLines: maxFileLinesOpt,
+                maxFnLines: maxFnLinesOpt,
+              }),
+            }
+          : {}),
       },
       targetDir,
       { aiContext: options.ai !== false },

@@ -1,4 +1,41 @@
-import type { StackConfiguration } from './schema.js';
+import type { CiProvider, QualityGateConfig, StackConfiguration } from './schema.js';
+
+const VALID_CI_PROVIDERS: ReadonlySet<string> = new Set(['github', 'gitlab', 'both', 'none']);
+
+export const DEFAULT_QUALITY_GATE: QualityGateConfig = {
+  maxFileLines: 350,
+  maxFnLines: 60,
+};
+
+function normalizeCiProvider(rawCi: unknown): { provider: CiProvider } {
+  const provider =
+    rawCi && typeof rawCi === 'object' && 'provider' in rawCi && rawCi.provider !== undefined
+      ? String(rawCi.provider)
+      : 'github';
+  if (!VALID_CI_PROVIDERS.has(provider)) {
+    throw new Error(
+      `Unsupported CI provider "${provider}". Expected one of: github, gitlab, both, none.`,
+    );
+  }
+  return { provider: provider as CiProvider };
+}
+
+function normalizeThreshold(value: unknown, fallback: number, min: number, label: string): number {
+  if (value === undefined) return fallback;
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed < min) {
+    throw new Error(`Invalid ${label}: expected an integer >= ${min}, received "${String(value)}".`);
+  }
+  return parsed;
+}
+
+export function normalizeQualityGate(rawQuality: unknown): QualityGateConfig {
+  const raw = rawQuality && typeof rawQuality === 'object' ? (rawQuality as Record<string, unknown>) : {};
+  return {
+    maxFileLines: normalizeThreshold(raw.maxFileLines, DEFAULT_QUALITY_GATE.maxFileLines, 50, 'max-file-lines'),
+    maxFnLines: normalizeThreshold(raw.maxFnLines, DEFAULT_QUALITY_GATE.maxFnLines, 10, 'max-fn-lines'),
+  };
+}
 
 export function normalizeConfiguration(input: unknown): StackConfiguration {
   if (!input || typeof input !== 'object') {
@@ -45,6 +82,8 @@ export function normalizeConfiguration(input: unknown): StackConfiguration {
       features: Array.isArray(frontend.features) ? frontend.features : [],
     },
     capabilities: raw.capabilities || {},
+    ci: normalizeCiProvider(raw.ci),
+    qualityGate: normalizeQualityGate(raw.qualityGate),
   };
 }
 

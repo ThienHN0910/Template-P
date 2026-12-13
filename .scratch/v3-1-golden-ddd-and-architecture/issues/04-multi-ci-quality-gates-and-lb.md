@@ -4,8 +4,8 @@
 
 **Blocked by:** 02: Golden Backend DDD ports, RBAC, refresh tokens, and Products CRUD, 03: Golden Frontend complete shell (Vue 3 & React)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] CLI accepts `--ci`, `--max-file-lines`, and `--max-fn-lines`, persists them in `template-p.config.json`, and reflects them in dry-run plans.
-- [ ] Generated GitHub Actions and/or GitLab CI pipelines enforce configured file-length and function-length thresholds alongside build/test/lint checks.
-- [ ] Generated `infra/compose.yaml` keeps default startup lightweight and defines clean opt-in profiles (`storage`, `cache`, `email`, `otel`, `lb`) plus Nginx upstream load-balancing config.
+- [x] CLI accepts `--ci`, `--max-file-lines`, and `--max-fn-lines`, persists them in `template-p.config.json`, and reflects them in dry-run plans.
+- [x] Generated GitHub Actions and/or GitLab CI pipelines enforce configured file-length and function-length thresholds alongside build/test/lint checks.
+- [x] Generated `infra/compose.yaml` keeps default startup lightweight and defines clean opt-in profiles (`storage`, `cache`, `email`, `otel`, `lb`) plus Nginx upstream load-balancing config.

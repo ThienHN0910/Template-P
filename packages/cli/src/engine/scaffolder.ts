@@ -102,6 +102,7 @@ export function collectScaffoldOperations(
         ...getGoldenFrontendOperations(
           normalizedConfig.frontend.framework,
           normalizedConfig.project.packageManager,
+          { qualityGate: normalizedConfig.qualityGate },
         ),
       );
     }
@@ -112,6 +113,8 @@ export function collectScaffoldOperations(
         database: goldenDatabase as 'postgresql' | 'sqlite',
         frontend: normalizedConfig.frontend.framework as 'vue' | 'react' | 'none',
         aiContext: options.aiContext,
+        ciProvider: normalizedConfig.ci?.provider,
+        qualityGate: normalizedConfig.qualityGate,
       }),
     );
   } else {

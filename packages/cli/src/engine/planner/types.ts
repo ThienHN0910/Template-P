@@ -1,3 +1,4 @@
+import type { CiProvider, QualityGateConfig } from '../configuration/schema.js';
 import type { SupportTier } from '../registry/types.js';
 
 export interface PlannedCommand {
@@ -9,6 +10,8 @@ export interface PlannedCommand {
 export interface ExecutionPlan {
   projectName: string;
   supportTier: SupportTier;
+  ciProvider?: CiProvider;
+  qualityGate?: QualityGateConfig;
   plannedCapabilities: string[];
   filesToCreate: string[];
   commands: PlannedCommand[];

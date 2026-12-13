@@ -1,6 +1,6 @@
 import { BUILTIN_PRESETS } from './configuration/presets.js';
 import { normalizeConfiguration } from './configuration/normalizer.js';
-import type { StackConfiguration } from './configuration/schema.js';
+import type { CiProvider, StackConfiguration } from './configuration/schema.js';
 import { resolveCapabilities } from './resolver/resolver.js';
 import { buildExecutionPlan } from './planner/planner.js';
 import type { ExecutionPlan } from './planner/types.js';
@@ -32,6 +32,9 @@ export interface DryRunOptions {
   db?: string;
   packageManager?: string;
   pm?: string;
+  ci?: CiProvider;
+  maxFileLines?: number;
+  maxFnLines?: number;
 }
 
 const packageManagers = new Set(['pnpm', 'npm', 'bun']);
@@ -151,6 +154,15 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
     options.db !== undefined;
 
   let config: StackConfiguration;
+  const ciOverride = options.ci ? { provider: options.ci } : undefined;
+  const qualityGateOverride =
+    options.maxFileLines !== undefined || options.maxFnLines !== undefined
+      ? {
+          maxFileLines: options.maxFileLines ?? 350,
+          maxFnLines: options.maxFnLines ?? 60,
+        }
+      : undefined;
+
   if (options.preset) {
     if (hasSelection) {
       throw new Error(
@@ -169,9 +181,16 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
         name: options.name || presetConfig.project.name,
         packageManager: packageManager ?? presetConfig.project.packageManager,
       },
+      ...(ciOverride ? { ci: ciOverride } : {}),
+      ...(qualityGateOverride ? { qualityGate: qualityGateOverride } : {}),
     });
   } else if (hasSelection) {
-    config = configurationFromSelection(options);
+    const selected = configurationFromSelection(options);
+    config = normalizeConfiguration({
+      ...selected,
+      ...(ciOverride ? { ci: ciOverride } : {}),
+      ...(qualityGateOverride ? { qualityGate: qualityGateOverride } : {}),
+    });
   } else {
     // Bare --dry-run keeps the historical default preset. A package-manager
     // override still applies so the flag is never silently ignored.
@@ -183,6 +202,8 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
         name: options.name || presetConfig.project.name,
         packageManager: packageManager ?? presetConfig.project.packageManager,
       },
+      ...(ciOverride ? { ci: ciOverride } : {}),
+      ...(qualityGateOverride ? { qualityGate: qualityGateOverride } : {}),
     });
   }
 
