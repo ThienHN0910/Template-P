@@ -43,34 +43,39 @@ export async function scaffoldProject(config: ProjectConfig): Promise<void> {
   let beTemplateSlug = '';
   let bePort = '5050';
 
-  if (config.backend.type === 'dotnet') {
-    bePort = '5050';
-    if (config.backend.architecture === 'webapi-mvc') {
-      beTemplateSlug = 'dotnet-8-webapi-mvc';
-    } else if (config.backend.architecture === 'blank') {
-      beTemplateSlug = 'dotnet-blank';
-    } else {
-      beTemplateSlug = 'dotnet-8-webapi-ddd';
-    }
-  } else if (config.backend.type === 'node') {
-    bePort = '4000';
-    if (config.backend.architecture === 'fastify-clean') {
-      beTemplateSlug = 'node-fastify-clean';
-    } else if (config.backend.architecture === 'blank') {
-      beTemplateSlug = 'node-blank';
-    } else {
-      beTemplateSlug = 'node-express-ddd';
-    }
-  } else if (config.backend.type === 'fastapi') {
-    bePort = '8000';
-    beTemplateSlug = config.backend.architecture === 'blank' ? 'fastapi-blank' : 'fastapi-modular';
+  const backendTemplates: Record<string, Record<string, { slug: string; port: string }>> = {
+    dotnet: {
+      'webapi-ddd': { slug: 'dotnet-8-webapi-ddd', port: '5050' },
+      'webapi-mvc': { slug: 'dotnet-8-webapi-mvc', port: '5050' },
+      blank: { slug: 'dotnet-blank', port: '5050' },
+    },
+    node: {
+      'express-ddd': { slug: 'node-express-ddd', port: '4000' },
+      'fastify-clean': { slug: 'node-fastify-clean', port: '4000' },
+      blank: { slug: 'node-blank', port: '4000' },
+    },
+    fastapi: {
+      modular: { slug: 'fastapi-modular', port: '8000' },
+      blank: { slug: 'fastapi-blank', port: '8000' },
+    },
+  };
+  const backendTemplate = backendTemplates[config.backend.type]?.[config.backend.architecture];
+  if (!backendTemplate) {
+    throw new Error(
+      `Unsupported backend/architecture combination: ${config.backend.type}/${config.backend.architecture}.`,
+    );
   }
+  beTemplateSlug = backendTemplate.slug;
+  bePort = backendTemplate.port;
 
   const backendSource = path.join(templatesDir, 'backend', beTemplateSlug);
   const backendDest = path.join(targetDir, 'apps', 'backend');
-  if (fs.existsSync(backendSource)) {
-    await fsp.cp(backendSource, backendDest, { recursive: true });
+  if (!fs.existsSync(backendSource)) {
+    throw new Error(
+      `Bundled backend template not found: ${backendSource}. The CLI package may be corrupted; reinstall @thienhn/create-template.`,
+    );
   }
+  await fsp.cp(backendSource, backendDest, { recursive: true });
 
   // 3. Hybrid Upstream Frontend Scaffolding (pinned create-vue / create-next-app + Custom Layering)
   const fePort = config.frontend.type === 'nextjs' ? '3000' : config.frontend.type === 'nuxt3' ? '3001' : '5173';
@@ -192,6 +197,10 @@ export async function scaffoldProject(config: ProjectConfig): Promise<void> {
   } catch {
     try {
       await execa('git', ['init'], { cwd: targetDir });
-    } catch {}
+    } catch (err) {
+      console.warn(
+        `Warning: could not initialize a git repository in ${targetDir} (${err instanceof Error ? err.message : String(err)}). Run "git init" manually.`,
+      );
+    }
   }
 }

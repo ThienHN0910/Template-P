@@ -84,7 +84,7 @@ test('public documentation is English-only and free of mojibake', async () => {
       'README.md', 'AGENTS.md', 'CONTEXT.md', 'CHANGELOG.md', 'CODE_OF_CONDUCT.md',
       'CONTRIBUTING.md', 'SECURITY.md', 'SUPPORT.md', 'docs', 'packages/cli/README.md',
     ],
-    excludePrefixes: ['docs/superpowers/plans'],
+    excludePrefixes: ['docs/archive/superpowers-plans'],
     vietnameseLocaleFiles: [],
   });
   assert.deepEqual(violations, []);
@@ -133,7 +133,7 @@ test('first-party content policy covers every tracked text file outside document
     { cwd: root },
   );
   const trackedFiles = stdout.split('\0').filter(Boolean);
-  const excludedPrefixes = ['.scratch/', '.superpowers/', 'docs/superpowers/plans/', 'templates/skills/'];
+  const excludedPrefixes = ['.scratch/', '.superpowers/', 'docs/archive/superpowers-plans/', 'templates/skills/'];
   const excludedFiles = new Set(['pnpm-lock.yaml']);
   const expectedFiles = [];
 

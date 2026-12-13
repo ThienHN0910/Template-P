@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveCapabilities } from '../../src/engine/resolver/resolver.js';
 import { generateManifest, serializeManifest } from '../../src/engine/manifest/manifest.js';
 import type { StackConfiguration } from '../../src/engine/configuration/schema.js';
+import { CLI_VERSION } from '../../src/version.js';
 
 describe('Project Manifest Generator', () => {
   it('generates a clean, credential-free manifest', () => {
@@ -18,7 +19,7 @@ describe('Project Manifest Generator', () => {
     const manifest = generateManifest(resolution);
 
     expect(manifest.schemaVersion).toBe(1);
-    expect(manifest.generatorVersion).toBe('3.0.0');
+    expect(manifest.generatorVersion).toBe(CLI_VERSION);
     expect(manifest.projectName).toBe('manifest-test');
     expect(manifest.capabilities).toContain('runtime/dotnet');
     expect(manifest.supportTier).toBe('verified');

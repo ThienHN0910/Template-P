@@ -9,7 +9,7 @@ export const FIRST_PARTY_CONTENT_POLICY = {
   ],
   excludePrefixes: [
     '.scratch',
-    'docs/superpowers/plans',
+    'docs/archive/superpowers-plans',
     'templates/skills',
   ],
   vietnameseLocaleFiles: [

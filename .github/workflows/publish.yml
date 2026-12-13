@@ -20,6 +20,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Verify release tag matches package version
+        id: guard
+        run: |
+          version="$(node -p "require('./packages/cli/package.json').version")"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::Publish requires a version tag ref (got $GITHUB_REF_TYPE $GITHUB_REF_NAME). Create a GitHub Release from tag v$version."
+            exit 1
+          fi
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match packages/cli version $version."
+            exit 1
+          fi
+          case "$version" in
+            *-*) echo "dist_tag=next" >> "$GITHUB_OUTPUT" ;;
+            *) echo "dist_tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -42,6 +60,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Check content policy
+        run: pnpm check:content
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -59,4 +80,4 @@ jobs:
       - name: Publish to NPM
         run: |
           cd packages/cli
-          npm publish --access public --provenance
+          npm publish --access public --provenance --tag ${{ steps.guard.outputs.dist_tag }}
