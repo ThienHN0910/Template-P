@@ -40,6 +40,18 @@ export function resolveCapabilities(
   }
 
   const selectedCapabilities = Array.from(selectedIds).map((id) => registry.get(id)!);
+  const providedContracts = new Set(selectedCapabilities.flatMap((cap) => cap.provides));
+
+  // Verify required contracts are satisfied
+  for (const cap of selectedCapabilities) {
+    for (const req of cap.requires) {
+      if (!providedContracts.has(req.target)) {
+        throw new Error(
+          `Capability "${cap.id}" requires contract "${req.target}", which is not provided by the configuration.`,
+        );
+      }
+    }
+  }
 
   // Check conflicts
   for (const cap of selectedCapabilities) {

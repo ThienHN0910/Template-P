@@ -8,12 +8,10 @@ import { resolveCapabilities } from './resolver/resolver.js';
 import { generateManifest, serializeManifest } from './manifest/manifest.js';
 import { getWorkspaceBaseOperations } from './composer/layers/workspace-base.js';
 import { getDotnetCleanOperations } from './composer/layers/dotnet-clean.js';
-import { getDotnetEfPostgresqlOperations } from './composer/layers/dotnet-ef-postgresql.js';
-import { getDotnetEfSqlServerOperations } from './composer/layers/dotnet-ef-sqlserver.js';
-import { getDotnetEfMySqlOperations } from './composer/layers/dotnet-ef-mysql.js';
-import { getDotnetEfSqliteOperations } from './composer/layers/dotnet-ef-sqlite.js';
+import { getDotnetEfOperations } from './composer/layers/dotnet-ef.js';
 import { getDotnetMongoDbOperations } from './composer/layers/dotnet-mongodb.js';
 import { getDotnetInMemoryOperations } from './composer/layers/dotnet-inmemory.js';
+import { assertTargetDirectoryIsAvailable } from '../project-target.js';
 import { getNodePrismaOperations } from './composer/layers/node-prisma.js';
 import { getNodeMongoOperations } from './composer/layers/node-mongodb.js';
 import { getPythonSqlAlchemyOperations } from './composer/layers/python-sqlalchemy.js';
@@ -33,27 +31,7 @@ import { applyOperations } from './composer/operations.js';
 import { VirtualFileSystem } from './composer/virtual-fs.js';
 
 
-/**
- * Defense in depth for direct scaffoldStack callers: never write into a
- * non-empty existing directory. The CLI preset path performs the same check
- * (plus project-name validation) before calling this function.
- */
-export function assertScaffoldTargetIsAvailable(targetDir: string): void {
-  if (!fs.existsSync(targetDir)) {
-    return;
-  }
-  const targetStat = fs.lstatSync(targetDir);
-  if (targetStat.isSymbolicLink()) {
-    throw new Error(`Target path is a symbolic link and will not be followed: ${targetDir}`);
-  }
-  if (!targetStat.isDirectory()) {
-    throw new Error(`Target path already exists and is not a directory: ${targetDir}`);
-  }
-
-  if (fs.readdirSync(targetDir).length > 0) {
-    throw new Error(`Target directory already exists and is not empty: ${targetDir}`);
-  }
-}
+export { assertTargetDirectoryIsAvailable as assertScaffoldTargetIsAvailable };
 
 /** Resolve a scaffold-relative path, rejecting anything outside targetDir. */
 export function resolveScaffoldPath(targetDir: string, relativePath: string): string {
@@ -104,102 +82,17 @@ export function collectScaffoldOperations(
 
   const operations: FileOperation[] = [];
 
-  // Workspace Base
-  operations.push(
-    ...getWorkspaceBaseOperations(
-      normalizedConfig.project.name,
-      normalizedConfig.project.packageManager,
-      normalizedConfigWithDb.database,
-      normalizedConfig.frontend.framework,
-      normalizedConfig.backend.runtime,
-    ),
-  );
-
-  // Backend
-  if (resolution.resolvedIds.includes('backend/aspnet-core') && resolution.resolvedIds.includes('architecture/clean')) {
-    operations.push(
-      ...getDotnetCleanOperations(
-        normalizedConfig.project.name,
-        normalizedConfigWithDb.database ?? 'postgresql',
-      ),
-    );
-  }
-
-  // Runnable backend entry (Node/Python presets previously had none)
-  if (normalizedConfig.backend.runtime === 'node') {
-    operations.push(...getNodeBackendOperations(normalizedConfig.backend.framework));
-  } else if (normalizedConfig.backend.runtime === 'python') {
-    operations.push(...getPythonBackendOperations(normalizedConfigWithDb.database ?? 'postgresql'));
-  }
-
-  // Database / Data Access Layer Dispatch
-  if (normalizedConfig.backend.runtime === 'dotnet') {
-    if (resolution.resolvedIds.includes('database/postgresql')) {
-      operations.push(...getDotnetEfPostgresqlOperations());
-    } else if (resolution.resolvedIds.includes('database/sqlserver')) {
-      operations.push(...getDotnetEfSqlServerOperations());
-    } else if (resolution.resolvedIds.includes('database/mysql')) {
-      operations.push(...getDotnetEfMySqlOperations());
-    } else if (resolution.resolvedIds.includes('database/sqlite')) {
-      operations.push(...getDotnetEfSqliteOperations());
-    } else if (resolution.resolvedIds.includes('database/mongodb')) {
-      operations.push(...getDotnetMongoDbOperations());
-    } else if (resolution.resolvedIds.includes('architecture/clean')) {
-      // No database selected: the API still references Infrastructure,
-      // so emit the in-memory persistence layer to keep it buildable.
-      operations.push(...getDotnetInMemoryOperations());
-    }
-  } else if (normalizedConfig.backend.runtime === 'node') {
-    if (resolution.resolvedIds.includes('database/postgresql')) {
-      operations.push(...getNodePrismaOperations('postgresql'));
-    } else if (resolution.resolvedIds.includes('database/sqlserver')) {
-      operations.push(...getNodePrismaOperations('sqlserver'));
-    } else if (resolution.resolvedIds.includes('database/mysql')) {
-      operations.push(...getNodePrismaOperations('mysql'));
-    } else if (resolution.resolvedIds.includes('database/sqlite')) {
-      operations.push(...getNodePrismaOperations('sqlite'));
-    } else if (resolution.resolvedIds.includes('database/mongodb')) {
-      operations.push(...getNodeMongoOperations());
-    }
-  } else if (normalizedConfig.backend.runtime === 'python') {
-    if (resolution.resolvedIds.includes('database/postgresql')) {
-      operations.push(...getPythonSqlAlchemyOperations('postgresql'));
-    } else if (resolution.resolvedIds.includes('database/sqlserver')) {
-      operations.push(...getPythonSqlAlchemyOperations('sqlserver'));
-    } else if (resolution.resolvedIds.includes('database/mysql')) {
-      operations.push(...getPythonSqlAlchemyOperations('mysql'));
-    } else if (resolution.resolvedIds.includes('database/sqlite')) {
-      operations.push(...getPythonSqlAlchemyOperations('sqlite'));
-    } else if (resolution.resolvedIds.includes('database/mongodb')) {
-      operations.push(...getPythonMongoOperations());
-    }
-  }
-
-  // Client & Frontend
-  if (resolution.resolvedIds.includes('frontend/react')) {
-    operations.push(...getOpenApiClientOperations());
-    operations.push(...getReactViteOperations(normalizedConfig.project.packageManager));
-  } else if (resolution.resolvedIds.includes('frontend/vue')) {
-    operations.push(...getOpenApiClientOperations());
-    operations.push(...getVueViteOperations(normalizedConfig.project.packageManager));
-  } else if (resolution.resolvedIds.includes('frontend/next')) {
-    operations.push(...getOpenApiClientOperations());
-    operations.push(...getNextAppOperations(normalizedConfig.project.packageManager));
-  } else if (resolution.resolvedIds.includes('frontend/nuxt')) {
-    operations.push(...getOpenApiClientOperations());
-    operations.push(...getNuxtAppOperations(normalizedConfig.project.packageManager));
-  }
-
   // Golden complete base (Phase B): only the maintainer's .NET Clean
   // stack on PostgreSQL/SQLite with Vue/React/API-only gets the full
-  // auth/DB/quality layer. Experimental presets keep scaffold-level
-  // output and are not expanded.
+  // auth/DB/quality layer. Dispatch at this seam so experimental base
+  // layers are never emitted only to be overwritten.
   const goldenDatabase = normalizedConfigWithDb.database;
   const isGoldenCompleteBase =
     normalizedConfig.backend.runtime === 'dotnet' &&
     normalizedConfig.backend.architecture === 'clean' &&
     (goldenDatabase === 'postgresql' || goldenDatabase === 'sqlite') &&
     ['vue', 'react', 'none'].includes(normalizedConfig.frontend.framework);
+
   if (isGoldenCompleteBase) {
     operations.push(
       ...getGoldenBackendOperations(goldenDatabase as 'postgresql' | 'sqlite'),
@@ -221,6 +114,92 @@ export function collectScaffoldOperations(
         aiContext: options.aiContext,
       }),
     );
+  } else {
+    // Workspace Base
+    operations.push(
+      ...getWorkspaceBaseOperations(
+        normalizedConfig.project.name,
+        normalizedConfig.project.packageManager,
+        normalizedConfigWithDb.database,
+        normalizedConfig.frontend.framework,
+        normalizedConfig.backend.runtime,
+      ),
+    );
+
+    // Backend
+    if (resolution.resolvedIds.includes('backend/aspnet-core') && resolution.resolvedIds.includes('architecture/clean')) {
+      operations.push(
+        ...getDotnetCleanOperations(
+          normalizedConfig.project.name,
+          normalizedConfigWithDb.database ?? 'postgresql',
+        ),
+      );
+    }
+
+    // Runnable backend entry (Node/Python presets previously had none)
+    if (normalizedConfig.backend.runtime === 'node') {
+      operations.push(...getNodeBackendOperations(normalizedConfig.backend.framework));
+    } else if (normalizedConfig.backend.runtime === 'python') {
+      operations.push(...getPythonBackendOperations(normalizedConfigWithDb.database ?? 'postgresql'));
+    }
+
+    // Database / Data Access Layer Dispatch
+    if (normalizedConfig.backend.runtime === 'dotnet') {
+      if (resolution.resolvedIds.includes('database/postgresql')) {
+        operations.push(...getDotnetEfOperations('postgresql'));
+      } else if (resolution.resolvedIds.includes('database/sqlserver')) {
+        operations.push(...getDotnetEfOperations('sqlserver'));
+      } else if (resolution.resolvedIds.includes('database/mysql')) {
+        operations.push(...getDotnetEfOperations('mysql'));
+      } else if (resolution.resolvedIds.includes('database/sqlite')) {
+        operations.push(...getDotnetEfOperations('sqlite'));
+      } else if (resolution.resolvedIds.includes('database/mongodb')) {
+        operations.push(...getDotnetMongoDbOperations());
+      } else if (resolution.resolvedIds.includes('architecture/clean')) {
+        // No database selected: the API still references Infrastructure,
+        // so emit the in-memory persistence layer to keep it buildable.
+        operations.push(...getDotnetInMemoryOperations());
+      }
+    } else if (normalizedConfig.backend.runtime === 'node') {
+      if (resolution.resolvedIds.includes('database/postgresql')) {
+        operations.push(...getNodePrismaOperations('postgresql'));
+      } else if (resolution.resolvedIds.includes('database/sqlserver')) {
+        operations.push(...getNodePrismaOperations('sqlserver'));
+      } else if (resolution.resolvedIds.includes('database/mysql')) {
+        operations.push(...getNodePrismaOperations('mysql'));
+      } else if (resolution.resolvedIds.includes('database/sqlite')) {
+        operations.push(...getNodePrismaOperations('sqlite'));
+      } else if (resolution.resolvedIds.includes('database/mongodb')) {
+        operations.push(...getNodeMongoOperations());
+      }
+    } else if (normalizedConfig.backend.runtime === 'python') {
+      if (resolution.resolvedIds.includes('database/postgresql')) {
+        operations.push(...getPythonSqlAlchemyOperations('postgresql'));
+      } else if (resolution.resolvedIds.includes('database/sqlserver')) {
+        operations.push(...getPythonSqlAlchemyOperations('sqlserver'));
+      } else if (resolution.resolvedIds.includes('database/mysql')) {
+        operations.push(...getPythonSqlAlchemyOperations('mysql'));
+      } else if (resolution.resolvedIds.includes('database/sqlite')) {
+        operations.push(...getPythonSqlAlchemyOperations('sqlite'));
+      } else if (resolution.resolvedIds.includes('database/mongodb')) {
+        operations.push(...getPythonMongoOperations());
+      }
+    }
+
+    // Client & Frontend
+    if (resolution.resolvedIds.includes('frontend/react')) {
+      operations.push(...getOpenApiClientOperations());
+      operations.push(...getReactViteOperations(normalizedConfig.project.packageManager));
+    } else if (resolution.resolvedIds.includes('frontend/vue')) {
+      operations.push(...getOpenApiClientOperations());
+      operations.push(...getVueViteOperations(normalizedConfig.project.packageManager));
+    } else if (resolution.resolvedIds.includes('frontend/next')) {
+      operations.push(...getOpenApiClientOperations());
+      operations.push(...getNextAppOperations(normalizedConfig.project.packageManager));
+    } else if (resolution.resolvedIds.includes('frontend/nuxt')) {
+      operations.push(...getOpenApiClientOperations());
+      operations.push(...getNuxtAppOperations(normalizedConfig.project.packageManager));
+    }
   }
 
   // Manifest & Config
@@ -255,7 +234,7 @@ export async function scaffoldStack(
   targetDir: string,
   options: ScaffoldStackOptions = {},
 ): Promise<void> {
-  assertScaffoldTargetIsAvailable(targetDir);
+  assertTargetDirectoryIsAvailable(targetDir);
   const { entries, isGoldenCompleteBase } = collectScaffoldOperations(config, options);
 
   // Validate every destination stays inside targetDir before writing any file.

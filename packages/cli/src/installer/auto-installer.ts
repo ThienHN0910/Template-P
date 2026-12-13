@@ -1,13 +1,15 @@
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import { execa } from 'execa';
-import { ToolCheckResult } from './inspector.js';
+import { CommandRunner, defaultCommandRunner, ToolCheckResult } from './inspector.js';
 import {
   assertAllowedInstallerCommand,
   formatInstallerCommand,
 } from './installer-command.js';
 
-export async function handleMissingTools(missingTools: ToolCheckResult[]): Promise<void> {
+export async function handleMissingTools(
+  missingTools: ToolCheckResult[],
+  runner: CommandRunner = defaultCommandRunner,
+): Promise<void> {
   if (missingTools.length === 0) return;
 
   const osPlatform = process.platform; // 'win32' | 'darwin' | 'linux'
@@ -45,7 +47,7 @@ export async function handleMissingTools(missingTools: ToolCheckResult[]): Promi
         // array, so arguments can never chain extra shell commands.
         assertAllowedInstallerCommand(command);
         for (const step of command.steps) {
-          await execa(step.file, step.args, { stdio: 'inherit', timeout: 120000 });
+          await runner(step.file, step.args, { stdio: 'inherit', timeout: 120000 });
         }
         s.stop(pc.green(`Successfully installed ${item.tool}.`));
       } catch {

@@ -115,6 +115,7 @@ export async function scaffoldProject(config: ProjectConfig): Promise<void> {
   }
 
   await replaceTokensInDir(backendDest);
+  await replaceTokensInDir(path.join(targetDir, 'apps', 'frontend'));
 
   // 5. Generate Root package.json (Unified monorepo script)
   let devBackendCmd = '';

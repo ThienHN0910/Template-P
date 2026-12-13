@@ -1,7 +1,39 @@
 import type { FileOperation } from '../operations.js';
 import { NUGET_VERSIONS } from '../../../versions.js';
 
-export function getDotnetEfPostgresqlOperations(): FileOperation[] {
+export type DotnetEfProvider = 'postgresql' | 'sqlite' | 'mysql' | 'sqlserver';
+
+interface DotnetEfProviderMeta {
+  packages: Array<{ name: keyof typeof NUGET_VERSIONS }>;
+}
+
+const PROVIDER_META: Record<DotnetEfProvider, DotnetEfProviderMeta> = {
+  postgresql: {
+    packages: [{ name: 'Npgsql.EntityFrameworkCore.PostgreSQL' }],
+  },
+  sqlite: {
+    packages: [
+      { name: 'Microsoft.EntityFrameworkCore.Sqlite' },
+      { name: 'SQLitePCLRaw.bundle_e_sqlite3' },
+    ],
+  },
+  mysql: {
+    packages: [{ name: 'MySql.EntityFrameworkCore' }],
+  },
+  sqlserver: {
+    packages: [{ name: 'Microsoft.EntityFrameworkCore.SqlServer' }],
+  },
+};
+
+export function getDotnetEfOperations(provider: DotnetEfProvider): FileOperation[] {
+  const meta = PROVIDER_META[provider];
+  const providerPackageRefs = meta.packages
+    .map(
+      (pkg) =>
+        `    <PackageReference Include="${pkg.name}" Version="${NUGET_VERSIONS[pkg.name]}" />`,
+    )
+    .join('\n');
+
   const infraCsproj = `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,7 +44,7 @@ export function getDotnetEfPostgresqlOperations(): FileOperation[] {
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore']}" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="${NUGET_VERSIONS['Npgsql.EntityFrameworkCore.PostgreSQL']}" />
+${providerPackageRefs}
   </ItemGroup>
 </Project>
 `;

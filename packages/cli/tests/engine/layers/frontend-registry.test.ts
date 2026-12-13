@@ -11,11 +11,11 @@ describe('Frontend Registry & Normalizer', () => {
 
     expect(nextCap).toBeDefined();
     expect(nextCap?.kind).toBe('frontend');
-    expect(nextCap?.support).toBe('verified');
+    expect(nextCap?.support).toBe('experimental');
 
     expect(nuxtCap).toBeDefined();
     expect(nuxtCap?.kind).toBe('frontend');
-    expect(nuxtCap?.support).toBe('verified');
+    expect(nuxtCap?.support).toBe('experimental');
   });
 
   it('normalizes legacy frontend choices nextjs and nuxt3', () => {

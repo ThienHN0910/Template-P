@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In-process CLI dispatcher handles `create`, `--preset`, `--dry-run`, `--ai-context`, and `--ci` / line-limit flags without `process.exit`, and `--dry-run` defaults match live execution.
-- [ ] Runtime inspector checks .NET 10, Node 22.13+, and Python 3.13+ through an injectable command-runner adapter.
-- [ ] Scaffolder dispatches golden vs experimental composition cleanly without redundant overwrites, and one parameterized EF module replaces the four duplicate EF provider modules.
-- [ ] AI-context generation lives behind one module without duplicate `AGENTS.md`/`CLAUDE.md` builders in workspace layers.
-- [ ] Experimental presets emit `supportTier: "experimental"` in generated manifests while golden presets emit `"verified"`.
-- [ ] Legacy v2 replaces `__BE_PORT__` in frontend files, handles `--db none` on .NET without SQLite errors, and ships a sanitized pinned v2 MCP template.
+- [x] In-process CLI dispatcher handles `create`, `--preset`, `--dry-run`, `--ai-context`, and `--ci` / line-limit flags without `process.exit`, and `--dry-run` defaults match live execution.
+- [x] Runtime inspector checks .NET 10, Node 22.13+, and Python 3.13+ through an injectable command-runner adapter.
+- [x] Scaffolder dispatches golden vs experimental composition cleanly without redundant overwrites, and one parameterized EF module replaces the four duplicate EF provider modules.
+- [x] AI-context generation lives behind one module without duplicate `AGENTS.md`/`CLAUDE.md` builders in workspace layers.
+- [x] Experimental presets emit `supportTier: "experimental"` in generated manifests while golden presets emit `"verified"`.
+- [x] Legacy v2 replaces `__BE_PORT__` in frontend files, handles `--db none` on .NET without SQLite errors, and ships a sanitized pinned v2 MCP template.

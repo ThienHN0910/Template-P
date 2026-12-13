@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getDotnetEfPostgresqlOperations } from '../../../src/engine/composer/layers/dotnet-ef-postgresql.js';
+import { getDotnetEfOperations } from '../../../src/engine/composer/layers/dotnet-ef.js';
 
 describe('Dotnet EF Core PostgreSQL Layer', () => {
   it('generates Infrastructure project with Npgsql.EntityFrameworkCore.PostgreSQL and ApplicationDbContext', () => {
-    const ops = getDotnetEfPostgresqlOperations();
+    const ops = getDotnetEfOperations('postgresql');
     const paths = ops.map((o) => o.path);
 
     expect(paths).toContain('apps/backend/src/Infrastructure/Infrastructure.csproj');

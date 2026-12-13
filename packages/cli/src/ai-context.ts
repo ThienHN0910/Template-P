@@ -437,16 +437,6 @@ export function buildAiContextFiles(stack: AiContextStack): AiContextFile[] {
   ];
 }
 
-/**
- * Bundle minus the guide files, for golden presets whose workspace layer
- * already emits a tailored AGENTS.md/CLAUDE.md.
- */
-export function buildAiContextExtraFiles(stack: AiContextStack): AiContextFile[] {
-  return buildAiContextFiles(stack).filter(
-    (file) => file.path !== 'AGENTS.md' && file.path !== 'CLAUDE.md',
-  );
-}
-
 function readJsonIfPresent(filePath: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));

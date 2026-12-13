@@ -1,6 +1,6 @@
 import type { FileOperation } from '../operations.js';
 import { DOCKER_IMAGES, NPM_VERSIONS } from '../../../versions.js';
-import { buildAiContextExtraFiles } from '../../../ai-context.js';
+import { buildAiContextFiles } from '../../../ai-context.js';
 import { escapeForDoubleQuotes } from './workspace-base.js';
 
 /**
@@ -75,16 +75,6 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     { kind: 'createFile', path: COMPOSE_FILE, content: buildCompose(projectName, isPostgres, hasFrontend) },
     { kind: 'createFile', path: 'apps/backend/Dockerfile', content: BACKEND_DOCKERFILE },
     { kind: 'createFile', path: '.github/workflows/ci.yml', content: buildCi(isNpm, hasFrontend, pmRun) },
-    ...(options.aiContext === false
-      ? []
-      : [
-          {
-            kind: 'createFile' as const,
-            path: 'AGENTS.md',
-            content: buildAgentsMd({ projectName, database, frontend, hasFrontend, isPostgres, pmRun, installCommand }),
-          },
-          { kind: 'createFile' as const, path: 'CLAUDE.md', content: buildClaudeMd(projectName) },
-        ]),
     {
       kind: 'createFile',
       path: 'README.md',
@@ -109,13 +99,10 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     );
   }
 
-  // AI-native bundle (Phase C): Cursor/Copilot pointers, pinned MCP
-  // config, and six curated skills. AGENTS.md/CLAUDE.md above are the
-  // tailored guides; the same bundle is available for existing
-  // projects via `--ai-context`.
+  // AI-native bundle (Phase C): single ownership via ai-context.ts.
   if (options.aiContext !== false) {
     operations.push(
-      ...buildAiContextExtraFiles({
+      ...buildAiContextFiles({
         projectName,
         frontend,
         database,
@@ -755,117 +742,6 @@ function stackSummary(args: DocsArgs): string {
   return frontendLabel
     ? `.NET 10 API (clean architecture), ${frontendLabel} frontend, EF Core with ${databaseLabel}`
     : `.NET 10 API (clean architecture), EF Core with ${databaseLabel}`;
-}
-
-function buildAgentsMd(args: DocsArgs): string {
-  const { projectName, hasFrontend, isPostgres, pmRun, installCommand } = args;
-  const content: string[] = [
-    `# ${projectName} - Agent Guide`,
-    '',
-    `Stack: ${stackSummary(args)}.`,
-    '',
-    '## Commands',
-    '',
-    `- Install: \`${installCommand}\` and \`dotnet restore ${BACKEND_SOLUTION}\``,
-    `- Dev (all): \`${pmRun} dev\`${hasFrontend ? ' - API on http://localhost:5000, frontend on http://localhost:3000' : ' - API on http://localhost:5000'}`,
-    `- Dev (API only): \`${pmRun} dev:backend\``,
-    ...(hasFrontend ? [`- Dev (frontend only): \`${pmRun} dev:frontend\``] : []),
-    `- Build: \`${pmRun} build\``,
-    `- Test: \`${pmRun} test\` (backend: \`${pmRun} test:backend\`${hasFrontend ? `, frontend: \`${pmRun} test:frontend\`` : ''})`,
-    `- Lint / format check: \`${pmRun} lint\` and \`${pmRun} format:check\``,
-    `- Migrate: \`${pmRun} db:migrate\` - Seed: \`${pmRun} db:seed\``,
-    `- Full stack in Docker: \`${pmRun} docker:up\`, logs: \`${pmRun} docker:logs\`, stop: \`${pmRun} docker:down\``,
-    ...(isPostgres ? [`- Local database only: \`${pmRun} infra:up\` / \`${pmRun} infra:down\``] : []),
-    '',
-    'Before finishing any change, run the relevant verification commands:',
-    `\`${pmRun} test\`, \`${pmRun} lint\`, \`${pmRun} format:check\`, and \`${pmRun} build\`.`,
-    'Do not claim a change works without running them.',
-    '',
-    '## Architecture boundaries',
-    '',
-    '- `apps/backend/src/Domain` - entities and domain rules. No dependencies',
-    '  on other projects, EF Core, or ASP.NET.',
-    '- `apps/backend/src/Application` - use cases, DTOs, and interfaces',
-    '  (including the DbContext abstraction). Depends on Domain only.',
-    '- `apps/backend/src/Infrastructure` - EF Core DbContext, migrations, and',
-    '  external-service implementations. Depends on Application and Domain.',
-    '- `apps/backend/src/API` - controllers, DI composition root, auth, and',
-    '  HTTP concerns. Keep business logic out of controllers.',
-    '- `apps/backend/tests/API.Tests` - backend tests. Add tests for new',
-    '  endpoints and business rules here.',
-  ];
-
-  if (hasFrontend) {
-    content.push(
-      '- `apps/frontend` - Vite SPA on port 3000. Talks to the API through',
-      '  `packages/api-client`; do not scatter raw fetch calls with hard-coded',
-      '  base URLs through components.',
-      '- `packages/api-client` - shared API client and DTO types used by the',
-      '  frontend. Keep its types in sync with the API contracts.',
-    );
-  }
-
-  content.push(
-    '',
-    '## API and auth conventions',
-    '',
-    '- Health check: `GET /api/health`.',
-    '- Auth: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and',
-    '  `GET /api/v1/auth/me` (Bearer JWT). Products: `/api/v1/products`.',
-    '  New endpoints require authorization unless there is an explicit',
-    '  reason to allow anonymous access.',
-    '- Passwords are only ever stored hashed. Never log passwords, tokens,',
-    '  or connection strings.',
-    '- JWT settings come from the environment: `JWT_KEY` (at least 32',
-    '  characters), `JWT_ISSUER`, `JWT_AUDIENCE`. Browser origins allowed by',
-    '  CORS come from `CORS_ALLOWED_ORIGINS` (comma-separated).',
-    '',
-    '## Database and migrations',
-    '',
-    `- Connection string comes from the \`CONNECTION_STRING\` environment`,
-    `  variable (${isPostgres ? 'PostgreSQL via Npgsql' : 'SQLite file'}). Never hard-code credentials in code or appsettings.`,
-    '- Apply migrations with `' + pmRun + ' db:migrate` (runs the API with',
-    '  `--migrate`). Seed data with `' + pmRun + ' db:seed` (`--seed`); the',
-    '  optional admin account comes from `SEED_ADMIN_EMAIL` /',
-    '  `SEED_ADMIN_PASSWORD`.',
-    '- Create a migration with `dotnet ef migrations add <Name>` using the',
-    '  Infrastructure project and the API as startup project (see README).',
-    '  Review the generated migration before committing it. Never edit a',
-    '  migration that has already been applied anywhere, and never hand-edit',
-    '  the model snapshot - regenerate instead.',
-    '',
-    '## Rules',
-    '',
-    '- Never commit `.env` or real secrets. `.env.example` holds placeholders',
-    '  only; keep it updated when adding a new environment variable.',
-    '- Keep the API on port 5000' + (hasFrontend ? ' and the frontend on port 3000' : '') + ' unless the change',
-    '  explicitly requires otherwise - compose, CORS, and docs assume them.',
-    '- Prefer small, focused changes. Match the existing code style',
-    '  (.editorconfig for C#, Prettier for JS/TS/JSON/YAML/Markdown).',
-  );
-
-  return lines(...content);
-}
-
-function buildClaudeMd(projectName: string): string {
-  return lines(
-    `# ${projectName} - Claude Guide`,
-    '',
-    '@AGENTS.md',
-    '',
-    'The shared project guide above (AGENTS.md) is the source of truth for',
-    'stack, commands, architecture boundaries, and conventions. Read it',
-    'before making changes.',
-    '',
-    'Claude-specific notes:',
-    '',
-    '- Run the verification commands from AGENTS.md before reporting a',
-    '  change as done, and show the actual output when something fails.',
-    '- Ask before destructive database operations (dropping tables,',
-    '  resetting migrations, `docker compose down -v`).',
-    '- When adding an environment variable, update `.env.example`,',
-    '  `infra/compose.yaml`, and the README configuration list together.',
-  );
 }
 
 function buildReadme(args: DocsArgs): string {

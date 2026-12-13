@@ -1,6 +1,7 @@
 import type { FileOperation } from '../operations.js';
 import { NUGET_VERSIONS } from '../../../versions.js';
 import { getGoldenMigrationOperations } from './golden-migrations.js';
+import { getDotnetCleanSharedOperations } from './dotnet-clean.js';
 
 /**
  * Complete-base backend for the golden .NET Clean presets.
@@ -894,6 +895,7 @@ EndGlobal
 `;
 
   return [
+    ...getDotnetCleanSharedOperations(database),
     { kind: 'createFile', path: 'apps/backend/Backend.sln', content: solution },
     { kind: 'createFile', path: 'apps/backend/src/Domain/Entities/User.cs', content: userEntity },
     { kind: 'createFile', path: 'apps/backend/src/Application/Auth/AuthDtos.cs', content: authDtos },

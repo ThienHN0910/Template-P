@@ -70,7 +70,7 @@ function configurationFromSelection(options: DryRunOptions): StackConfiguration 
         : 'dotnet');
   const architecture =
     arch ??
-    (backend === 'node' ? 'express-ddd' : backend === 'fastapi' ? 'modular' : 'webapi-ddd');
+    (backend === 'node' ? 'fastify-clean' : backend === 'fastapi' ? 'modular' : 'webapi-ddd');
   const frontend = options.frontend ?? 'vue3';
   const database = options.database ?? options.db ?? 'postgres';
   const packageManager = resolvePackageManager(options) ?? 'pnpm';
