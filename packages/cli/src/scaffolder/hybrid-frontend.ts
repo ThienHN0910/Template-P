@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execa } from 'execa';
 import { ProjectConfig } from '../types.js';
 import { renderVueI18nModule } from './locales/vue.js';
+import { pinnedNpxSpec, warnUpstreamFallback } from '../upstream.js';
 
 export function shouldUseUpstreamGenerator(config: ProjectConfig): boolean {
   return !config.offline;
@@ -22,7 +23,7 @@ export async function scaffoldHybridFrontend(
   let usedUpstream = false;
 
   if (frontend.type === 'vue3') {
-    // 1. Try Upstream Official create-vue@latest
+    // 1. Try the pinned upstream create-vue release
     const flags = ['frontend', '--force'];
     if (frontend.features.typescript) flags.push('--ts');
     if (frontend.features.router) flags.push('--router');
@@ -38,7 +39,7 @@ export async function scaffoldHybridFrontend(
 
     if (shouldUseUpstreamGenerator(config)) {
       try {
-        await execa('npx', ['create-vue@latest', ...flags], {
+        await execa('npx', [pinnedNpxSpec('create-vue'), ...flags], {
           cwd: appsDir,
           timeout: 25000,
           stdio: 'pipe',
@@ -46,7 +47,18 @@ export async function scaffoldHybridFrontend(
         usedUpstream = true;
       } catch {
         usedUpstream = false;
+        warnUpstreamFallback(
+          pinnedNpxSpec('create-vue'),
+          'failed',
+          'using the bundled vue3-vite template instead'
+        );
       }
+    } else {
+      warnUpstreamFallback(
+        pinnedNpxSpec('create-vue'),
+        'offline',
+        'using the bundled vue3-vite template instead'
+      );
     }
 
     if (!usedUpstream) {
@@ -71,7 +83,7 @@ export async function scaffoldHybridFrontend(
         await execa(
           'npx',
           [
-            'create-next-app@latest',
+            pinnedNpxSpec('create-next-app'),
             'frontend',
             '--typescript',
             '--eslint',
@@ -94,7 +106,18 @@ export async function scaffoldHybridFrontend(
         usedUpstream = true;
       } catch {
         usedUpstream = false;
+        warnUpstreamFallback(
+          pinnedNpxSpec('create-next-app'),
+          'failed',
+          'using the bundled nextjs-app template instead'
+        );
       }
+    } else {
+      warnUpstreamFallback(
+        pinnedNpxSpec('create-next-app'),
+        'offline',
+        'using the bundled nextjs-app template instead'
+      );
     }
 
     if (!usedUpstream) {

@@ -91,6 +91,22 @@ npx @thienhn/create-template my-app --offline --no-ai --yes
 
 Remote integrations and dynamic skills are optional. Template-P does not add telemetry to generated projects.
 
+When the network is used, upstream generators and skill tooling are invoked
+through `npx` at exact pinned versions, never a floating `latest` tag:
+`create-vue@3.20261210.1`, `create-next-app@16.5.1`, and `skills@1.10.1`.
+The pins live in `packages/cli/src/upstream.ts`; to update one, verify the new
+version with `npm view <package> version`, scaffold a project with it, run the
+test suite, and bump the pin in the same change. If an upstream generator
+fails, or is skipped in offline mode, the CLI prints a warning naming the
+generator and the bundled template or skills used instead, rather than
+falling back silently.
+
+Auto-installing a missing runtime is opt-in at a prompt and runs only
+allowlisted system package-manager commands (`winget install`, `brew install`,
+`sudo apt update`/`install`) as an executable plus argument array, without a
+shell. Declining, or a failed install, falls back to manual download
+instructions.
+
 ## Documentation
 
 Start with the [documentation index](docs/README.md), then consult the installation, command, compatibility, and migration guides.

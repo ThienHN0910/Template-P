@@ -2,6 +2,10 @@ import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { execa } from 'execa';
 import { ToolCheckResult } from './inspector.js';
+import {
+  assertAllowedInstallerCommand,
+  formatInstallerCommand,
+} from './installer-command.js';
 
 export async function handleMissingTools(missingTools: ToolCheckResult[]): Promise<void> {
   if (missingTools.length === 0) return;
@@ -34,10 +38,15 @@ export async function handleMissingTools(missingTools: ToolCheckResult[]): Promi
 
     if (shouldAutoInstall) {
       const s = p.spinner();
-      s.start(`Executing: ${pc.dim(command)}...`);
+      s.start(`Executing: ${pc.dim(formatInstallerCommand(command))}...`);
 
       try {
-        await execa(command, { shell: true, stdio: 'inherit', timeout: 120000 });
+        // No shell: each allowlisted step runs as executable + argument
+        // array, so arguments can never chain extra shell commands.
+        assertAllowedInstallerCommand(command);
+        for (const step of command.steps) {
+          await execa(step.file, step.args, { stdio: 'inherit', timeout: 120000 });
+        }
         s.stop(pc.green(`Successfully installed ${item.tool}.`));
       } catch {
         s.stop(pc.red('Automatic installation failed or was denied administrator privileges.'));

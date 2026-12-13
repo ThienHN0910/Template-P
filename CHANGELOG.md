@@ -5,6 +5,19 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Security
+
+- Upstream generators and skill tooling are now invoked through `npx` at
+  exact pinned versions (`create-vue@3.20261210.1`,
+  `create-next-app@16.5.1`, `skills@1.10.1`, pinned in
+  `packages/cli/src/upstream.ts`) instead of floating `@latest` tags. When an
+  upstream generator fails or is skipped in offline mode, the CLI now warns
+  and names the bundled fallback instead of falling back silently.
+- Runtime auto-install no longer runs through a shell. Only allowlisted
+  package-manager commands (`winget install`, `brew install`,
+  `sudo apt update`/`install`) run, as an executable plus argument array,
+  with the same prompt, timeout, and manual-download fallback.
+
 ### Fixed
 
 - Preset scaffolding (`--preset`) now applies the same project-name

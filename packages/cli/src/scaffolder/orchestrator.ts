@@ -72,7 +72,7 @@ export async function scaffoldProject(config: ProjectConfig): Promise<void> {
     await fsp.cp(backendSource, backendDest, { recursive: true });
   }
 
-  // 3. Hybrid Upstream Frontend Scaffolding (create-vue@latest / create-next-app@latest + Custom Layering)
+  // 3. Hybrid Upstream Frontend Scaffolding (pinned create-vue / create-next-app + Custom Layering)
   const fePort = config.frontend.type === 'nextjs' ? '3000' : config.frontend.type === 'nuxt3' ? '3001' : '5173';
   await scaffoldHybridFrontend(config, templatesDir, bePort);
 
