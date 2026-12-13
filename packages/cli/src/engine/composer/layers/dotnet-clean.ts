@@ -66,8 +66,8 @@ public interface IApplicationDbContext
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
     <ProjectReference Include="..\\Infrastructure\\Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
-    <PackageReference Include="Microsoft.OpenApi" Version="2.12.2" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.1" />
   </ItemGroup>
 </Project>
