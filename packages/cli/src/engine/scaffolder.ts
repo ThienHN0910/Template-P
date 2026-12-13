@@ -37,7 +37,11 @@ export function assertScaffoldTargetIsAvailable(targetDir: string): void {
   if (!fs.existsSync(targetDir)) {
     return;
   }
-  if (!fs.statSync(targetDir).isDirectory() || fs.readdirSync(targetDir).length > 0) {
+if (!fs.lstatSync(targetDir).isDirectory()) {
+    throw new Error(`Target path already exists and is not a directory: ${targetDir}`);
+  }
+
+  if (fs.readdirSync(targetDir).length > 0) {
     throw new Error(`Target directory already exists and is not empty: ${targetDir}`);
   }
 }
