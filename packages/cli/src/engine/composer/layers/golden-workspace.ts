@@ -1,5 +1,6 @@
 import type { FileOperation } from '../operations.js';
 import { DOCKER_IMAGES, NPM_VERSIONS } from '../../../versions.js';
+import { buildAiContextExtraFiles } from '../../../ai-context.js';
 import { escapeForDoubleQuotes } from './workspace-base.js';
 
 /**
@@ -25,6 +26,8 @@ export interface GoldenWorkspaceOptions {
   packageManager: string;
   database: 'postgresql' | 'sqlite';
   frontend: 'vue' | 'react' | 'none';
+  /** Emit the AI-context bundle (AGENTS/CLAUDE/skills/MCP). Default true. */
+  aiContext?: boolean;
 }
 
 const API_PROJECT = 'apps/backend/src/API/API.csproj';
@@ -72,12 +75,16 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     { kind: 'createFile', path: COMPOSE_FILE, content: buildCompose(projectName, isPostgres, hasFrontend) },
     { kind: 'createFile', path: 'apps/backend/Dockerfile', content: BACKEND_DOCKERFILE },
     { kind: 'createFile', path: '.github/workflows/ci.yml', content: buildCi(isNpm, hasFrontend, pmRun) },
-    {
-      kind: 'createFile',
-      path: 'AGENTS.md',
-      content: buildAgentsMd({ projectName, database, frontend, hasFrontend, isPostgres, pmRun, installCommand }),
-    },
-    { kind: 'createFile', path: 'CLAUDE.md', content: buildClaudeMd(projectName) },
+    ...(options.aiContext === false
+      ? []
+      : [
+          {
+            kind: 'createFile' as const,
+            path: 'AGENTS.md',
+            content: buildAgentsMd({ projectName, database, frontend, hasFrontend, isPostgres, pmRun, installCommand }),
+          },
+          { kind: 'createFile' as const, path: 'CLAUDE.md', content: buildClaudeMd(projectName) },
+        ]),
     {
       kind: 'createFile',
       path: 'README.md',
@@ -99,6 +106,22 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     operations.push(
       { kind: 'createFile', path: 'apps/frontend/Dockerfile', content: buildFrontendDockerfile(isNpm) },
       { kind: 'createFile', path: 'apps/frontend/nginx.conf', content: FRONTEND_NGINX_CONF },
+    );
+  }
+
+  // AI-native bundle (Phase C): Cursor/Copilot pointers, pinned MCP
+  // config, and six curated skills. AGENTS.md/CLAUDE.md above are the
+  // tailored guides; the same bundle is available for existing
+  // projects via `--ai-context`.
+  if (options.aiContext !== false) {
+    operations.push(
+      ...buildAiContextExtraFiles({
+        projectName,
+        frontend,
+        database,
+        packageManager: options.packageManager,
+        golden: true,
+      }).map((file) => ({ kind: 'createFile' as const, path: file.path, content: file.content })),
     );
   }
 

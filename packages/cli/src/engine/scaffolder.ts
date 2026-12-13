@@ -69,8 +69,30 @@ export function resolveScaffoldPath(targetDir: string, relativePath: string): st
   return fullPath;
 }
 
-export async function scaffoldStack(config: StackConfiguration, targetDir: string): Promise<void> {
-  assertScaffoldTargetIsAvailable(targetDir);
+export interface ScaffoldStackOptions {
+  /** Emit the AI-context bundle in golden presets. Default true. */
+  aiContext?: boolean;
+}
+
+export interface CollectedScaffold {
+  normalizedConfig: StackConfiguration;
+  resolution: ReturnType<typeof resolveCapabilities>;
+  operations: FileOperation[];
+  isGoldenCompleteBase: boolean;
+  /** Exact relative file paths the scaffold will write, sorted. */
+  files: string[];
+}
+
+/**
+ * Compose every file operation for a configuration without touching
+ * disk. This is the single source of truth shared by scaffoldStack
+ * (which writes them) and the dry-run planner (which lists them), so
+ * `--dry-run` output cannot drift from real scaffold output.
+ */
+export function collectScaffoldOperations(
+  config: StackConfiguration,
+  options: ScaffoldStackOptions = {},
+): CollectedScaffold {
   const normalizedConfig = normalizeConfiguration(config);
   const normalizedConfigWithDb = normalizedConfig as typeof normalizedConfig & { database?: string };
   normalizedConfigWithDb.database = normalizedConfigWithDb.database ?? normalizedConfig.persistence?.database;
@@ -194,6 +216,7 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
         packageManager: normalizedConfig.project.packageManager,
         database: goldenDatabase as 'postgresql' | 'sqlite',
         frontend: normalizedConfig.frontend.framework as 'vue' | 'react' | 'none',
+        aiContext: options.aiContext,
       }),
     );
   }
@@ -209,6 +232,26 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
     path: 'template-p.config.json',
     content: JSON.stringify(normalizedConfig, null, 2) + '\n',
   });
+
+  const vfs = new VirtualFileSystem();
+  applyOperations(vfs, operations);
+
+  return {
+    normalizedConfig,
+    resolution,
+    operations,
+    isGoldenCompleteBase,
+    files: [...vfs.entries()].map(([relPath]) => relPath).sort(),
+  };
+}
+
+export async function scaffoldStack(
+  config: StackConfiguration,
+  targetDir: string,
+  options: ScaffoldStackOptions = {},
+): Promise<void> {
+  assertScaffoldTargetIsAvailable(targetDir);
+  const { operations, isGoldenCompleteBase } = collectScaffoldOperations(config, options);
 
   // Apply operations in virtual file system
   const vfs = new VirtualFileSystem();

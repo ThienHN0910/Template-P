@@ -5,6 +5,7 @@ import { resolveCapabilities } from './resolver/resolver.js';
 import { buildExecutionPlan } from './planner/planner.js';
 import type { ExecutionPlan } from './planner/types.js';
 import { assertSupportedProjectSelection } from '../configuration-validation.js';
+import { collectScaffoldOperations } from './scaffolder.js';
 import { validateProjectName } from '../project-target.js';
 
 export * from './configuration/schema.js';
@@ -186,5 +187,8 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
   }
 
   const resolution = resolveCapabilities(config);
-  return buildExecutionPlan(resolution);
+  // Exact composer output: the dry-run file list is what scaffoldStack
+  // would write, not a hard-coded approximation.
+  const { files } = collectScaffoldOperations(config);
+  return buildExecutionPlan(resolution, files);
 }

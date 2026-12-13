@@ -65,6 +65,11 @@ export async function run() {
       ).choices(Object.keys(BUILTIN_PRESETS)),
     )
     .option('--offline', 'Use vendored blueprints and skip remote generator downloads', false)
+    .option(
+      '--ai-context [dir]',
+      'Drop the curated AI-context bundle (AGENTS.md, CLAUDE.md, Cursor/Copilot rules, skills, pinned MCP) into an existing project directory (default: current directory) without scaffolding an app',
+    )
+    .option('--force', 'With --ai-context: overwrite existing AI-context files', false)
     .option('--no-ai', 'Skip AI skill and MCP setup')
     .option('-y, --yes', 'Use defaults and skip interactive questionnaire', false)
     .parse(process.argv);
@@ -87,6 +92,52 @@ export async function run() {
     options.frontend !== undefined ||
     options.database !== undefined ||
     options.db !== undefined;
+
+  if (options.aiContext !== undefined) {
+    if (options.preset || hasSelectionFlags || rawArgName) {
+      console.error(
+        pc.red(
+          'Cannot combine --ai-context with a project name, --preset, or selection options. ' +
+            'It installs AI context into an existing directory: --ai-context [dir] [--force] [--dry-run].',
+        ),
+      );
+      process.exit(1);
+    }
+    const { installAiContext } = await import('./ai-context.js');
+    const targetDir = typeof options.aiContext === 'string' ? options.aiContext : process.cwd();
+    const result = installAiContext(targetDir, {
+      force: options.force,
+      dryRun: options.dryRun,
+    });
+    const verb = result.dryRun ? 'Would write' : 'Wrote';
+    p.log.info(
+      `${result.dryRun ? '[dry-run] ' : ''}AI context for "${result.stack.projectName}" ` +
+        `(${result.stack.golden ? 'golden .NET Clean base' : 'existing project'}, frontend: ${result.stack.frontend}, database: ${result.stack.database})`,
+    );
+    for (const file of result.written) {
+      console.log(`  + ${file}`);
+    }
+    if (result.written.length === 0) {
+      console.log('  (nothing to write)');
+    }
+    if (result.skipped.length > 0) {
+      p.log.warn(
+        pc.yellow(
+          `Skipped ${result.skipped.length} existing file(s) (not overwritten; re-run with --force to replace):`,
+        ),
+      );
+      for (const file of result.skipped) {
+        console.log(`  = ${file}`);
+      }
+    }
+    p.outro(pc.green(`${verb} ${result.written.length} AI-context file(s) in ${targetDir}`));
+    return;
+  }
+
+  if (options.force) {
+    console.error(pc.red('--force is only supported together with --ai-context.'));
+    process.exit(1);
+  }
 
   if (options.dryRun) {
     const { executeDryRun, formatPlanText } = await import('./engine/index.js');
@@ -133,8 +184,8 @@ export async function run() {
     if (options.offline) {
       p.log.info(pc.dim('Presets are generated from bundled blueprints; no downloads are needed.'));
     }
-    if (options.ai === false) {
-      p.log.info(pc.dim('Presets do not include AI skills or MCP setup; --no-ai has no effect here.'));
+    if (options.ai === false && !GOLDEN_PRESETS.includes(options.preset)) {
+      p.log.info(pc.dim('Experimental presets do not include the AI-context bundle; --no-ai has no effect here.'));
     }
     if (EXPERIMENTAL_PRESETS.includes(options.preset)) {
       p.log.warn(
@@ -154,6 +205,7 @@ export async function run() {
         },
       },
       targetDir,
+      { aiContext: options.ai !== false },
     );
     p.outro(pc.green(`Successfully scaffolded v3 preset "${options.preset}" at ${targetDir}`));
     return;

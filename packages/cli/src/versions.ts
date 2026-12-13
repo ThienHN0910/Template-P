@@ -113,6 +113,18 @@ export const PYTHON_VERSIONS = {
   uvicorn: '0.56.0',
 } as const;
 
+/**
+ * MCP servers emitted into generated `.mcp.json`, pinned to exact
+ * versions verified on the npm registry (2026-12-13). `npx -y <pkg>`
+ * without a version would fetch whatever is newest at run time; the
+ * AI-context bundle always emits `pkg@version`.
+ */
+export const MCP_SERVER_VERSIONS = {
+  '@modelcontextprotocol/server-filesystem': '2.4.3',
+  '@modelcontextprotocol/server-postgres': '0.6.2',
+  'chrome-devtools-mcp': '1.16.0',
+} as const;
+
 /** Container images for generated docker compose files. */
 export const DOCKER_IMAGES = {
   postgres: 'postgres:17-alpine',
