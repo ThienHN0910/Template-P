@@ -15,10 +15,10 @@ describe('React Vite Layer', () => {
     const pkgJsonOp = ops.find((o) => o.path === 'apps/frontend/package.json');
     expect((pkgJsonOp as any)?.content).toContain('"@project/frontend"');
     expect((pkgJsonOp as any)?.content).toContain('"@project/api-client": "workspace:*"');
-    expect((pkgJsonOp as any)?.content).toContain('"react": "^19.0.0"');
-    expect((pkgJsonOp as any)?.content).toContain('"react-dom": "^19.0.0"');
-    expect((pkgJsonOp as any)?.content).toContain('"vite": "^6.0.0"');
-    expect((pkgJsonOp as any)?.content).toContain('"tailwindcss": "^4.0.0"');
+    expect((pkgJsonOp as any)?.content).toContain('"react": "^19.3.1"');
+    expect((pkgJsonOp as any)?.content).toContain('"react-dom": "^19.3.1"');
+    expect((pkgJsonOp as any)?.content).toContain('"vite": "^6.4.6"');
+    expect((pkgJsonOp as any)?.content).toContain('"tailwindcss": "^4.3.5"');
     expect((pkgJsonOp as any)?.content).toContain('"typescript": "^7.0.2"');
 
     const viteConfigOp = ops.find((o) => o.path === 'apps/frontend/vite.config.ts');

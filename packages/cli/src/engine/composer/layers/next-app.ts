@@ -13,14 +13,14 @@ export function getNextAppOperations(packageManager = 'pnpm'): FileOperation[] {
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      next: '^15.1.7',
-      react: '^19.0.0',
-      'react-dom': '^19.0.0',
+      next: '^15.5.29',
+      react: '^19.3.1',
+      'react-dom': '^19.3.1',
     },
     devDependencies: {
-      '@types/node': '^22.13.1',
-      '@types/react': '^19.0.8',
-      '@types/react-dom': '^19.0.3',
+      '@types/node': '^22.20.8',
+      '@types/react': '^19.3.3',
+      '@types/react-dom': '^19.3.0',
       typescript: '^7.0.2',
     },
   };

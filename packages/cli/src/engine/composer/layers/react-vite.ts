@@ -13,16 +13,16 @@ export function getReactViteOperations(packageManager = 'pnpm'): FileOperation[]
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      react: '^19.0.0',
-      'react-dom': '^19.0.0',
+      react: '^19.3.1',
+      'react-dom': '^19.3.1',
     },
     devDependencies: {
-      '@types/react': '^19.0.0',
-      '@types/react-dom': '^19.0.0',
-      '@vitejs/plugin-react': '^4.3.4',
-      tailwindcss: '^4.0.0',
+      '@types/react': '^19.3.3',
+      '@types/react-dom': '^19.3.0',
+      '@vitejs/plugin-react': '^4.7.0',
+      tailwindcss: '^4.3.5',
       typescript: '^7.0.2',
-      vite: '^6.0.0',
+      vite: '^6.4.6',
     },
   };
 

@@ -158,10 +158,10 @@ async function layerVueCustomizations(
     pkg.devDependencies = pkg.devDependencies || {};
 
     if (config.frontend.features.i18n) {
-      pkg.dependencies['vue-i18n'] = '^11.1.1';
+      pkg.dependencies['vue-i18n'] = '^11.5.0';
     }
     if (config.frontend.features.styling === 'scss') {
-      pkg.devDependencies['sass'] = '^1.83.4';
+      pkg.devDependencies['sass'] = '^1.109.0';
     }
     await fsp.writeFile(pkgPath, JSON.stringify(pkg, null, 2), 'utf-8');
   }

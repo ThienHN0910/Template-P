@@ -13,8 +13,8 @@ describe('Nuxt 3 Frontend Layer', () => {
     expect(pkgJson.version).toBe('1.0.0');
     expect(pkgJson.private).toBe(true);
     expect(pkgJson.type).toBe('module');
-    expect(pkgJson.dependencies.nuxt).toBe('^3.15.4');
-    expect(pkgJson.dependencies.vue).toBe('^3.5.13');
+    expect(pkgJson.dependencies.nuxt).toBe('^3.21.11');
+    expect(pkgJson.dependencies.vue).toBe('^3.5.47');
     expect(pkgJson.dependencies['@project/api-client']).toBe('workspace:*');
     expect(pkgJson.devDependencies['typescript']).toBe('^7.0.2');
     expect(pkgJson.scripts.dev).toBe('nuxt dev');

@@ -15,3 +15,41 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Template manifests ship to users, so keep their dependencies patched too.
+  - package-ecosystem: npm
+    directories:
+      - /templates/backend/node-express-ddd
+      - /templates/backend/node-fastify-clean
+      - /templates/frontend/nextjs-app
+      - /templates/frontend/nuxt3-app
+      - /templates/frontend/react-vite
+      - /templates/frontend/vue3-vite
+      - /templates/v3/frontend/react-vite
+    schedule:
+      interval: weekly
+    groups:
+      template-dependencies:
+        patterns:
+          - '*'
+  - package-ecosystem: pip
+    directories:
+      - /templates/backend/fastapi-blank
+      - /templates/backend/fastapi-modular
+    schedule:
+      interval: weekly
+    groups:
+      template-dependencies:
+        patterns:
+          - '*'
+  - package-ecosystem: nuget
+    directories:
+      - /templates/backend/dotnet-8-webapi-ddd
+      - /templates/backend/dotnet-8-webapi-mvc
+      - /templates/backend/dotnet-blank
+      - /templates/v3/backend/dotnet-clean
+    schedule:
+      interval: weekly
+    groups:
+      template-dependencies:
+        patterns:
+          - '*'

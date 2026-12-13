@@ -13,12 +13,12 @@ export function getVueViteOperations(packageManager = 'pnpm'): FileOperation[] {
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      vue: '^3.5.13',
+      vue: '^3.5.47',
     },
     devDependencies: {
-      '@vitejs/plugin-vue': '^5.2.1',
+      '@vitejs/plugin-vue': '^5.2.4',
       typescript: '^7.0.2',
-      vite: '^6.1.0',
+      vite: '^6.4.6',
     },
   };
 

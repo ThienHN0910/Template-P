@@ -19,13 +19,13 @@ export function getNodeBackendOperations(framework: string): FileOperation[] {
       start: 'node dist/server.js',
     },
     dependencies: isExpress
-      ? { cors: '^2.8.5', express: '^4.21.2' }
-      : { '@fastify/cors': '^10.0.2', fastify: '^5.2.1' },
+      ? { cors: '^2.8.6', express: '^4.22.3' }
+      : { '@fastify/cors': '^10.1.0', fastify: '^5.12.9' },
     devDependencies: {
-      '@types/node': '^22.13.1',
-      tsx: '^4.19.2',
-      typescript: '^5.7.3',
-      ...(isExpress ? { '@types/cors': '^2.8.17', '@types/express': '^4.17.21' } : {}),
+      '@types/node': '^22.20.8',
+      tsx: '^4.23.16',
+      typescript: '^5.9.3',
+      ...(isExpress ? { '@types/cors': '^2.8.19', '@types/express': '^5.0.6' } : {}),
     },
   };
 

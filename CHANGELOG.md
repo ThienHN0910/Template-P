@@ -5,6 +5,18 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Security (Dependabot audit after PR #46)
+
+- Template and generated-project dependencies raised to patched releases
+  within their current majors: Next.js 15.5.29, React 19.3.1, Nuxt
+  3.21.11, Vue 3.5.47, Vite 6.4.6, Fastify 5.12.9, Express 4.22.3,
+  Prisma 7.10.1, MongoDB driver 6.22.0, EF Core 8.0.34 / 10.0.16,
+  Swashbuckle 6.9.0 / 7.3.2, and current FastAPI/Pydantic floors.
+- Workspace overrides pin transitive `vite` to ^7.3.8
+  (CVE-2026-140097) and `source-map-js` to ^1.3.0.
+- Dependabot now also watches the template manifests (npm, pip, NuGet),
+  grouped weekly, so shipped template dependencies stay patched.
+
 ### Fixed (final hardening pass)
 
 - Conflicting alias flags (`--database` vs `--db`, `--package-manager` vs
