@@ -26,6 +26,7 @@ import {
 import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProjectName } from './project-target.js';
 import { CLI_VERSION } from './version.js';
 import { resolveAliasedOption } from './cli-options.js';
+import { BUILTIN_PRESETS, EXPERIMENTAL_PRESETS, GOLDEN_PRESETS } from './engine/configuration/presets.js';
 
 export async function run() {
   // Handle graceful Ctrl+C
@@ -37,7 +38,7 @@ export async function run() {
   const program = new Command();
   program
     .name('create-template')
-    .description('Universal Fullstack CLI Scaffolder & GitHub Template Engine')
+    .description('Scaffold a full-stack monorepo base: golden .NET Clean presets, plus experimental stacks')
     .version(CLI_VERSION, '-v, --version', 'Print the CLI version')
     .argument('[project-name]', 'Name of the project directory')
     .addOption(new Option('-b, --backend <type>', 'Backend framework').choices(['dotnet', 'node', 'fastapi']))
@@ -58,14 +59,10 @@ export async function run() {
     .addOption(new Option('--pm <pm>', 'Package manager shorthand').choices(['pnpm', 'npm', 'bun']))
     .option('--dry-run', 'Generate execution plan without writing files to disk', false)
     .addOption(
-      new Option('--preset <presetName>', 'Use a built-in v3 stack preset').choices([
-        'dotnet-clean-react',
-        'node-fastify-clean-vue',
-        'fastapi-modular-react',
-        'dotnet-clean-api',
-        'node-express-clean-next',
-        'fastapi-modular-nuxt',
-      ]),
+      new Option(
+        '--preset <presetName>',
+        `Use a built-in stack preset (golden: ${GOLDEN_PRESETS.join(', ')}; experimental: ${EXPERIMENTAL_PRESETS.join(', ')})`,
+      ).choices(Object.keys(BUILTIN_PRESETS)),
     )
     .option('--offline', 'Use vendored blueprints and skip remote generator downloads', false)
     .option('--no-ai', 'Skip AI skill and MCP setup')
@@ -139,6 +136,14 @@ export async function run() {
     if (options.ai === false) {
       p.log.info(pc.dim('Presets do not include AI skills or MCP setup; --no-ai has no effect here.'));
     }
+    if (EXPERIMENTAL_PRESETS.includes(options.preset)) {
+      p.log.warn(
+        pc.yellow(
+          `Preset "${options.preset}" is experimental/frozen: it is not verified end to end in CI ` +
+            'and may be removed in the next major version.',
+        ),
+      );
+    }
     await scaffoldStack(
       {
         ...preset,
@@ -157,6 +162,12 @@ export async function run() {
   if (process.stdout.isTTY) {
     console.clear();
   }
+  p.log.warn(
+    pc.yellow(
+      'The interactive/selection (v2) flow is deprecated and will be removed in the next major version. ' +
+        `Prefer a golden preset: --preset ${GOLDEN_PRESETS.join(' | --preset ')}.`,
+    ),
+  );
   p.intro(pc.bgCyan(pc.black(' CREATE-TEMPLATE ')) + pc.bold(' Universal Fullstack & AI Agent Scaffolder'));
 
   let projectName = rawArgName || 'my-p-app';

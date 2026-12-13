@@ -1,6 +1,6 @@
 # @thienhn/create-template
 
-**Scaffold a full-stack monorepo in one command — .NET, Node.js, or FastAPI backends with React, Vue, Next.js, or Nuxt frontends.**
+**Scaffold a full-stack monorepo base in one command — golden .NET 10 Clean Architecture presets with Vue 3 or React, plus experimental Node.js/FastAPI stacks.**
 
 [![npm version](https://img.shields.io/npm/v/%40thienhn%2Fcreate-template?style=flat-square&logo=npm)](https://www.npmjs.com/package/@thienhn/create-template)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.13-brightgreen?style=flat-square&logo=node.js)](https://nodejs.org/)
@@ -17,22 +17,23 @@ maintained by [@ThienHN0910](https://github.com/ThienHN0910).
 Requires **Node.js 22.13 or later** (Node.js 24 recommended).
 
 ```bash
-npx @thienhn/create-template my-app
+npx @thienhn/create-template my-app --preset dotnet-clean-vue
 cd my-app
 ```
 
-Run without a project name to choose everything interactively.
+Golden presets are the recommended path; the legacy interactive (v2)
+flow is deprecated and will be removed in the next major version.
 
 ## Two surfaces in CLI 3.0.0
 
 **Default flow** (interactive, or non-interactive with `--yes`) — the v2
-selection surface: .NET 8 templates, Node.js (Fastify/Express), and Python
+selection surface, **deprecated**: .NET 8 templates, Node.js (Fastify/Express), and Python
 FastAPI backends; Vue 3, React, Next.js, and Nuxt 3 frontends (no API-only
 frontend); PostgreSQL, MySQL, SQLite, or no database (no SQL Server or
 MongoDB); pnpm, npm, or Bun.
 
 **Preset and dry-run engine** (`--preset`, `--dry-run`) — the v3 capability
-engine shipped in 3.0.0, with the six built-in presets below, including
+engine shipped in 3.0.0, with the seven built-in presets below, including
 the options those presets actually use (for example .NET 10 generated
 backends, MongoDB in `node-express-clean-next`, and API-only `none` in
 `dotnet-clean-api`). Presets cannot be combined with `--backend`, `--arch`,
@@ -40,18 +41,24 @@ backends, MongoDB in `node-express-clean-next`, and API-only `none` in
 
 ## Presets
 
-| Preset | Backend | Frontend | Database |
-| --- | --- | --- | --- |
-| `dotnet-clean-react` | .NET 10, Clean Architecture | React | PostgreSQL |
-| `node-fastify-clean-vue` | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
-| `fastapi-modular-react` | Python, FastAPI, Modular | React | PostgreSQL |
-| `dotnet-clean-api` | .NET 10, Clean Architecture | None (API only) | PostgreSQL |
-| `node-express-clean-next` | Node.js, Express, Clean Architecture | Next.js | MongoDB |
-| `fastapi-modular-nuxt` | Python, FastAPI, Modular | Nuxt 3 | SQLite |
+| Preset | Tier | Backend | Frontend | Database |
+| --- | --- | --- | --- | --- |
+| `dotnet-clean-vue` | **Golden** | .NET 10, Clean Architecture | Vue 3 | PostgreSQL |
+| `dotnet-clean-react` | **Golden** | .NET 10, Clean Architecture | React | PostgreSQL |
+| `dotnet-clean-api` | **Golden** | .NET 10, Clean Architecture | None (API only) | PostgreSQL |
+| `node-fastify-clean-vue` | Experimental | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
+| `fastapi-modular-react` | Experimental | Python, FastAPI, Modular | React | PostgreSQL |
+| `node-express-clean-next` | Experimental | Node.js, Express, Clean Architecture | Next.js | MongoDB |
+| `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 3 | SQLite |
+
+**Golden** presets are the maintainer's own stack and are verified end to
+end in CI (scaffold, install, build, run, health check). **Experimental**
+presets ship frozen: they are not actively developed, are not all verified
+end to end, and may be removed in the next major version.
 
 ```bash
-npx @thienhn/create-template my-app --preset node-fastify-clean-vue
-npx @thienhn/create-template my-app --dry-run --preset node-fastify-clean-vue
+npx @thienhn/create-template my-app --preset dotnet-clean-vue
+npx @thienhn/create-template my-app --dry-run --preset dotnet-clean-vue
 ```
 
 ## Usage
@@ -91,7 +98,7 @@ third-party output and configuration before production use.
 - [Documentation index](https://github.com/ThienHN0910/Template-P/blob/main/docs/README.md)
 - [Compatibility contract](https://github.com/ThienHN0910/Template-P/blob/main/docs/reference/compatibility.md)
 - [Contributing](https://github.com/ThienHN0910/Template-P/blob/main/CONTRIBUTING.md)
-- [Scaffold matrix workflow](https://github.com/ThienHN0910/Template-P/blob/main/.github/workflows/scaffold-matrix.yml) — CI evidence for generated combinations
+- [Scaffold matrix workflow](https://github.com/ThienHN0910/Template-P/blob/main/.github/workflows/scaffold-matrix.yml) — CI evidence: golden presets verified end to end, plus legacy blank combinations
 - [v3 capability architecture](https://github.com/ThienHN0910/Template-P/blob/main/docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) — preset/dry-run engine design; lifecycle commands remain planned
 
 ## License

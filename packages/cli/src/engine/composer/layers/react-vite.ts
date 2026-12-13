@@ -98,9 +98,28 @@ export default function App() {
 }
 `;
 
+
+  const tsconfig = {
+    compilerOptions: {
+      target: 'ES2022',
+      module: 'ESNext',
+      moduleResolution: 'bundler',
+      strict: true,
+      esModuleInterop: true,
+      skipLibCheck: true,
+      forceConsistentCasingInFileNames: true,
+      isolatedModules: true,
+      noEmit: true,
+      jsx: 'react-jsx',
+      types: ['vite/client'],
+    },
+    include: ['src', 'vite.config.ts'],
+  };
+
   return [
     { kind: 'createFile', path: 'apps/frontend/package.json', content: JSON.stringify(pkgJson, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/frontend/vite.config.ts', content: viteConfig },
+    { kind: 'createFile', path: 'apps/frontend/tsconfig.json', content: JSON.stringify(tsconfig, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/frontend/index.html', content: indexHtml },
     { kind: 'createFile', path: 'apps/frontend/src/main.tsx', content: mainTsx },
     { kind: 'createFile', path: 'apps/frontend/src/App.tsx', content: appTsx },

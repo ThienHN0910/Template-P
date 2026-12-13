@@ -9,9 +9,12 @@ const packageDirectory = path.join(repositoryRoot, 'packages', 'cli');
 const backend = process.env.MATRIX_BACKEND;
 const architecture = process.env.MATRIX_ARCHITECTURE;
 const packageManager = process.env.MATRIX_PACKAGE_MANAGER;
+const preset = process.env.MATRIX_PRESET;
 
-if (!backend || !architecture || !packageManager) {
-  throw new Error('MATRIX_BACKEND, MATRIX_ARCHITECTURE, and MATRIX_PACKAGE_MANAGER are required.');
+if (!preset && (!backend || !architecture || !packageManager)) {
+  throw new Error(
+    'Set MATRIX_PRESET, or MATRIX_BACKEND, MATRIX_ARCHITECTURE, and MATRIX_PACKAGE_MANAGER.',
+  );
 }
 
 function run(command, args, options = {}) {
@@ -92,7 +95,20 @@ async function verifyHealth(projectDirectory) {
   let server;
 
   try {
-    if (backend === 'node') {
+    if (preset) {
+      // Golden/experimental presets serve health on :5000. .NET presets run
+      // the built API; the Node preset runs its compiled server.
+      if (preset.startsWith('dotnet-')) {
+        server = start(
+          'dotnet',
+          ['run', '--project', 'apps/backend/src/API/API.csproj', '--no-build'],
+          projectDirectory,
+        );
+      } else {
+        server = start(process.execPath, ['apps/backend/dist/server.js'], projectDirectory);
+      }
+      await waitForHealthyServer('http://127.0.0.1:5000/api/health');
+    } else if (backend === 'node') {
       server = start(process.execPath, ['apps/backend/src/server.js'], projectDirectory);
       await waitForHealthyServer('http://127.0.0.1:4000/api/health');
     } else if (backend === 'dotnet') {
@@ -147,25 +163,27 @@ async function verifyMatrixEntry() {
       '.bin',
       process.platform === 'win32' ? 'create-template.cmd' : 'create-template'
     );
-    const projectName = `matrix-${backend}-${packageManager}`;
+    const projectName = preset ? `matrix-${preset}` : `matrix-${backend}-${packageManager}`;
     await run(
       cliPath,
-      [
-        projectName,
-        '--backend',
-        backend,
-        '--arch',
-        architecture,
-        '--frontend',
-        'react',
-        '--db',
-        'none',
-        '--pm',
-        packageManager,
-        '--yes',
-        '--offline',
-        '--no-ai',
-      ],
+      preset
+        ? [projectName, '--preset', preset]
+        : [
+            projectName,
+            '--backend',
+            backend,
+            '--arch',
+            architecture,
+            '--frontend',
+            'react',
+            '--db',
+            'none',
+            '--pm',
+            packageManager,
+            '--yes',
+            '--offline',
+            '--no-ai',
+          ],
       { cwd: harnessDirectory }
     );
 
@@ -175,8 +193,34 @@ async function verifyMatrixEntry() {
       throw new Error('Scaffolded Project did not declare the expected apps workspace.');
     }
 
-    await run(packageManager, ['install'], { cwd: projectDirectory });
-    await run(packageManager, ['run', 'build'], { cwd: projectDirectory });
+    if (preset) {
+      // Golden preset verification: install, build backend + frontend,
+      // then run the backend and health-check it. DATABASE_URL is only
+      // needed by `prisma generate` during the Node backend build; the
+      // health endpoint does not touch a database.
+      const env = {
+        ...process.env,
+        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/appdb',
+      };
+      await run('pnpm', ['install'], { cwd: projectDirectory, env });
+      if (preset.startsWith('dotnet-')) {
+        await run('dotnet', ['build', 'apps/backend/Backend.sln'], { cwd: projectDirectory, env });
+      } else {
+        await run('pnpm', ['--filter', '@project/backend', 'build'], {
+          cwd: projectDirectory,
+          env,
+        });
+      }
+      if (!preset.endsWith('-api')) {
+        await run('pnpm', ['--filter', '@project/frontend', 'build'], {
+          cwd: projectDirectory,
+          env,
+        });
+      }
+    } else {
+      await run(packageManager, ['install'], { cwd: projectDirectory });
+      await run(packageManager, ['run', 'build'], { cwd: projectDirectory });
+    }
     await verifyHealth(projectDirectory);
   } finally {
     if (packedArtifact) {

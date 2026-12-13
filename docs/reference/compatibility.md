@@ -33,6 +33,6 @@ These are the only current combinations with the repository's full scaffold, ins
 - **Current and bundled:** the published CLI and vendored fallback blueprints.
 - **Verified by the full matrix:** only the combinations listed above.
 - **Experimental integration points:** pinned remote upstream generators and dynamically fetched skills.
-- **Shipped separately:** the v3 preset/dry-run capability engine in CLI 3.0.0 (six built-in presets). It is not part of the default v2 selection surface above, and lifecycle commands from the [design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) remain planned.
+- **Shipped separately:** the v3 preset/dry-run capability engine in CLI 3.0.0 (seven built-in presets: three golden .NET Clean presets verified end to end in CI, the rest experimental/frozen). The default v2 flow is deprecated. It is not part of the default v2 selection surface above, and lifecycle commands from the [design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) remain planned.
 
 Generated projects record no telemetry. Consumers remain responsible for reviewing third-party code, credentials, and deployment settings before production use.

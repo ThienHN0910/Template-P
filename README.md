@@ -1,6 +1,6 @@
 # Template-P
 
-**Scaffold a full-stack monorepo in one command — .NET, Node.js, or FastAPI backends with React, Vue, Next.js, or Nuxt frontends.**
+**Scaffold a full-stack monorepo base in one command — golden .NET 10 Clean Architecture presets with Vue 3 or React, plus experimental Node.js/FastAPI stacks.**
 
 [![npm version](https://img.shields.io/npm/v/%40thienhn%2Fcreate-template?style=flat-square&logo=npm)](https://www.npmjs.com/package/@thienhn/create-template)
 [![CI](https://img.shields.io/github/actions/workflow/status/ThienHN0910/Template-P/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/ThienHN0910/Template-P/actions/workflows/ci.yml)
@@ -23,27 +23,22 @@ developed and maintained by [ThienHN0910](https://github.com/ThienHN0910).
 Requires **Node.js 22.13 or later** (Node.js 24 recommended).
 
 ```bash
-npx @thienhn/create-template my-app
+npx @thienhn/create-template my-app --preset dotnet-clean-vue
 cd my-app
 ```
 
-Run it without a project name to choose everything interactively:
-
-```bash
-npx @thienhn/create-template
-```
+The golden presets above are the recommended path. Running without
+`--preset` uses the legacy interactive (v2) flow, which is **deprecated**
+and will be removed in the next major version.
 
 ## Features
 
-- **Three backend stacks** — ASP.NET Core (.NET), Node.js (Fastify/Express),
-  and Python FastAPI, with Clean Architecture / DDD, MVC, modular, or blank
-  layouts where supported.
-- **Four frontends** — Vue 3, React, Next.js, and Nuxt 3, with theme and
-  i18n options in the default flow.
-- **Six ready-made presets** that generate a runnable monorepo (backend,
-  frontend, workspace, environment files, and dev scripts) in one flag.
-- **Dry-run planning** — preview exactly what would be generated before any
-  file is written.
+- **Golden presets** — .NET 10 Clean Architecture with Vue 3, React, or
+  API-only, PostgreSQL via EF Core, verified end to end in CI.
+- **Experimental presets** — Node.js (Fastify/Express) and Python FastAPI
+  stacks, frozen and labeled as such; see the preset table.
+- **Dry-run planning** — preview the execution plan before any file is
+  written.
 - **Offline mode** — `--offline --no-ai` scaffolds entirely from bundled
   blueprints, with no upstream-generator or dynamic-skill downloads.
 - **Pinned upstream tooling** — when the network is used, generators are
@@ -59,7 +54,8 @@ CLI 3.0.0 ships two surfaces. They are not interchangeable, so check which
 one a command uses before relying on an option:
 
 **Default flow** (interactive, or non-interactive with `--yes`) — the v2
-selection surface:
+selection surface, **deprecated** and slated for removal in the next
+major version:
 
 - Backends: .NET 8 templates, Node.js (Fastify/Express), Python FastAPI.
 - Frontends: Vue 3, React, Next.js, Nuxt 3. There is no API-only (`none`)
@@ -71,7 +67,7 @@ selection surface:
 - Package managers: pnpm, npm, and Bun.
 
 **Preset and dry-run engine** (`--preset`, `--dry-run`) — the v3 capability
-engine shipped in 3.0.0. Only the six built-in presets below are available
+engine shipped in 3.0.0. Only the seven built-in presets below are available
 through this surface, including the options those presets actually use
 (for example .NET 10 generated backends, MongoDB in
 `node-express-clean-next`, and API-only `none` in `dotnet-clean-api`).
@@ -86,21 +82,27 @@ For migration from v2, see the
 
 ## Presets
 
-| Preset | Backend | Frontend | Database |
-| --- | --- | --- | --- |
-| `dotnet-clean-react` | .NET 10, Clean Architecture | React | PostgreSQL |
-| `node-fastify-clean-vue` | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
-| `fastapi-modular-react` | Python, FastAPI, Modular | React | PostgreSQL |
-| `dotnet-clean-api` | .NET 10, Clean Architecture | None (API only) | PostgreSQL |
-| `node-express-clean-next` | Node.js, Express, Clean Architecture | Next.js | MongoDB |
-| `fastapi-modular-nuxt` | Python, FastAPI, Modular | Nuxt 3 | SQLite |
+| Preset | Tier | Backend | Frontend | Database |
+| --- | --- | --- | --- | --- |
+| `dotnet-clean-vue` | **Golden** | .NET 10, Clean Architecture | Vue 3 | PostgreSQL |
+| `dotnet-clean-react` | **Golden** | .NET 10, Clean Architecture | React | PostgreSQL |
+| `dotnet-clean-api` | **Golden** | .NET 10, Clean Architecture | None (API only) | PostgreSQL |
+| `node-fastify-clean-vue` | Experimental | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
+| `fastapi-modular-react` | Experimental | Python, FastAPI, Modular | React | PostgreSQL |
+| `node-express-clean-next` | Experimental | Node.js, Express, Clean Architecture | Next.js | MongoDB |
+| `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 3 | SQLite |
+
+**Golden** presets are the maintainer's own stack and are verified end to
+end in CI (scaffold, install, build, run, health check). **Experimental**
+presets ship frozen: they are not actively developed, are not all verified
+end to end, and may be removed in the next major version.
 
 ```bash
 # Generate from a preset
-npx @thienhn/create-template my-app --preset node-fastify-clean-vue
+npx @thienhn/create-template my-app --preset dotnet-clean-vue
 
 # Preview the plan without writing files
-npx @thienhn/create-template my-app --dry-run --preset node-fastify-clean-vue
+npx @thienhn/create-template my-app --dry-run --preset dotnet-clean-vue
 ```
 
 ## Usage

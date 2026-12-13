@@ -19,7 +19,7 @@ npx @thienhn/create-template [project-name] [options]
 | `--db <type>` | `postgres`, `mysql`, `sqlite`, `none` | Alias for `--database`. |
 | `-p, --package-manager <pm>` | `pnpm`, `npm`, `bun` | Selects the generated JavaScript workspace package manager. |
 | `--pm <pm>` | `pnpm`, `npm`, `bun` | Shorthand for `--package-manager`. |
-| `--preset <name>` | `dotnet-clean-react`, `node-fastify-clean-vue`, `fastapi-modular-react`, `dotnet-clean-api`, `node-express-clean-next`, `fastapi-modular-nuxt` | Scaffolds a built-in v3 preset instead of the default flow. Cannot be combined with `--backend`, `--arch`, `--frontend`, or `--database`. The project name and target directory are validated exactly as in the default flow. |
+| `--preset <name>` | `dotnet-clean-vue`, `dotnet-clean-react`, `dotnet-clean-api` (golden); `node-fastify-clean-vue`, `fastapi-modular-react`, `node-express-clean-next`, `fastapi-modular-nuxt` (experimental/frozen) | Scaffolds a built-in v3 preset instead of the default flow. Cannot be combined with `--backend`, `--arch`, `--frontend`, or `--database`. The project name and target directory are validated exactly as in the default flow. |
 | `--dry-run` | none | Prints the v3 execution plan without writing files. With `--preset` it plans that preset; with selection flags it plans the equivalent v3 stack or errors clearly where no faithful mapping exists; bare `--dry-run` plans `dotnet-clean-react`. |
 | `--offline` | none | Uses vendored blueprints and skips remote generator downloads. |
 | `--no-ai` | none | Skips AI skill and MCP setup. |

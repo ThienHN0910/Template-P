@@ -5,13 +5,42 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Golden-path narrowing (Phase 1: D-lite + A foundations)
+
+- New golden preset `dotnet-clean-vue`; golden presets are
+  `dotnet-clean-vue`, `dotnet-clean-react`, and `dotnet-clean-api`,
+  verified end to end in CI (scaffold, install, build, run, health).
+  Node/FastAPI/Next/Nuxt presets are labeled experimental/frozen in the
+  CLI and docs; the interactive v2 flow is deprecated and will be
+  removed in the next major version.
+- Fixed the .NET preset startup crash (Swashbuckle vs Microsoft.OpenApi
+  on net10): built-in OpenAPI, DbContext registration per provider,
+  appsettings/launchSettings, CORS, `/api/health`, and working
+  `--migrate`/`--seed` flags. Removed the fake `api:sync` script.
+- Node preset backend build now runs `prisma generate` before `tsc`
+  (previously failed as shipped); generated pnpm workspaces allow
+  esbuild/Prisma build scripts. React/Vue preset frontends ship a
+  tsconfig.
+- Dependency versions are single-sourced in `packages/cli/src/versions.ts`
+  with a drift-guard test against template manifests. Untested
+  Dependabot majors in templates (Next 16, Nuxt 4, Vite 8, Express 5,
+  Swashbuckle 11, EF 9 on net8) were reverted to verified versions.
+  Dependabot now ignores semver-major updates everywhere.
+- Deleted the dead `templates/v3/` tree (shipped in the npm tarball,
+  read by no code). Archived historical plans under `docs/archive/`.
+- Publish workflow refuses non-tag refs and tags that do not match the
+  package version; prereleases publish to the `next` dist-tag.
+- Silent fallbacks (missing backend template, unknown architecture,
+  corrupt mergeJson input) now fail loudly; git-init failure warns.
+
 ### Security (Dependabot audit after PR #46)
 
 - Template and generated-project dependencies raised to patched releases
   within their current majors: Next.js 15.5.29, React 19.3.1, Nuxt
   3.21.11, Vue 3.5.47, Vite 6.4.6, Fastify 5.12.9, Express 4.22.3,
-  Prisma 7.10.1, MongoDB driver 6.22.0, EF Core 8.0.34 / 10.0.16,
-  Swashbuckle 6.9.0 / 7.3.2, and current FastAPI/Pydantic floors.
+  Prisma 7.10.1, MongoDB driver 6.22.0, EF Core 8.0.34 / 10.0.16, and
+  current FastAPI/Pydantic floors. (Later automated major bumps in
+  templates were reverted; see the golden-path entry above.)
 - Workspace overrides pin transitive `vite` to ^7.3.8
   (CVE-2026-140097) and `source-map-js` to ^1.3.0.
 - Dependabot now also watches the template manifests (npm, pip, NuGet),
