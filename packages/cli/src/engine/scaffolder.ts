@@ -54,7 +54,7 @@ export function resolveScaffoldPath(targetDir: string, relativePath: string): st
   const target = path.resolve(targetDir);
   const fullPath = path.resolve(target, relativePath);
   const relative = path.relative(target, fullPath);
-  if (relative.length === 0 || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+  if (relative.length === 0 || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     throw new Error(`Scaffold path escapes the target directory: ${relativePath}`);
   }
   return fullPath;
