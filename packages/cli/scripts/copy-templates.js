@@ -9,6 +9,9 @@ const destTemplates = path.resolve(__dirname, '../templates');
 
 async function syncTemplates() {
   if (fs.existsSync(sourceTemplates)) {
+    // Remove the previous sync first: cp alone never deletes files that
+    // were removed from the source templates (stale trees would ship).
+    await fsp.rm(destTemplates, { recursive: true, force: true });
     await fsp.mkdir(destTemplates, { recursive: true });
     await fsp.cp(sourceTemplates, destTemplates, { recursive: true });
     console.log('Synced templates into packages/cli/templates for npm packaging.');
