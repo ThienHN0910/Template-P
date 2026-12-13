@@ -80,9 +80,13 @@ export const NUGET_VERSIONS = {
   'Microsoft.EntityFrameworkCore.Design': '10.0.16',
   'Microsoft.EntityFrameworkCore.Sqlite': '10.0.16',
   'Microsoft.EntityFrameworkCore.SqlServer': '10.0.16',
+  'Microsoft.Extensions.Caching.StackExchangeRedis': '10.0.16',
   'MongoDB.Driver': '3.2.1',
   'MySql.EntityFrameworkCore': '10.0.12',
   'Npgsql.EntityFrameworkCore.PostgreSQL': '10.0.4',
+  'OpenTelemetry.Exporter.OpenTelemetryProtocol': '1.21.0',
+  'OpenTelemetry.Extensions.Hosting': '1.21.0',
+  'OpenTelemetry.Instrumentation.AspNetCore': '1.21.0',
   'SQLitePCLRaw.bundle_e_sqlite3': '3.0.5',
   'xunit.v3': '4.0.4',
 } as const;

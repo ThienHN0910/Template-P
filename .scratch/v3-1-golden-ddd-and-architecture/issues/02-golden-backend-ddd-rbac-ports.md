@@ -4,11 +4,11 @@
 
 **Blocked by:** 01: Deepen CLI dispatcher, installer seam, engine composition, and v2 fixes
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Generated solution builds cleanly in Debug/Release with both PostgreSQL and SQLite migration projects properly configured.
-- [ ] Auth supports register (`201`), login, single-use refresh-token rotation, logout revocation, and policy-based RBAC (`/admin/users`, `/admin/roles`).
-- [ ] Products endpoints support paginated/searchable `GET`, `GET {id}`, `POST`, `PUT`, and `DELETE`, plus `/storage/upload` and file retrieval via `IStorageService`.
-- [ ] Production baseline middleware enforces ProblemDetails, Correlation ID headers, rate limiting, and `/api/health` + `/api/health/ready`.
-- [ ] Zero-infra default adapters (`LocalDisk`, `Console`, `MemoryCache`, `Channel<T>`) run out of the box while S3/R2, SMTP/Resend, Redis, and OTel adapters activate via config/env without touching Domain or Application.
-- [ ] Generated xUnit integration suite compiles and passes against all new auth, RBAC, CRUD, and storage behaviors.
+- [x] Generated solution builds cleanly in Debug/Release with both PostgreSQL and SQLite migration projects properly configured.
+- [x] Auth supports register (`201`), login, single-use refresh-token rotation, logout revocation, and policy-based RBAC (`/admin/users`, `/admin/roles`).
+- [x] Products endpoints support paginated/searchable `GET`, `GET {id}`, `POST`, `PUT`, and `DELETE`, plus `/storage/upload` and file retrieval via `IStorageService`.
+- [x] Production baseline middleware enforces ProblemDetails, Correlation ID headers, rate limiting, and `/api/health` + `/api/health/ready`.
+- [x] Zero-infra default adapters (`LocalDisk`, `Console`, `MemoryCache`, `Channel<T>`) run out of the box while S3/R2, SMTP/Resend, Redis, and OTel adapters activate via config/env without touching Domain or Application.
+- [x] Generated xUnit integration suite compiles and passes against all new auth, RBAC, CRUD, and storage behaviors.
