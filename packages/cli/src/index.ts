@@ -1,6 +1,6 @@
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import {
   promptProjectName,
   promptPackageManager,
@@ -24,6 +24,7 @@ import {
   IdeChoice,
 } from './types.js';
 import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProjectName } from './project-target.js';
+import { CLI_VERSION } from './version.js';
 
 export async function run() {
   // Handle graceful Ctrl+C
@@ -36,16 +37,35 @@ export async function run() {
   program
     .name('create-template')
     .description('Universal Fullstack CLI Scaffolder & GitHub Template Engine')
+    .version(CLI_VERSION, '-v, --version', 'Print the CLI version')
     .argument('[project-name]', 'Name of the project directory')
-    .option('-b, --backend <type>', 'Backend framework (dotnet, node, fastapi)')
-    .option('-a, --arch <architecture>', 'Backend architecture (webapi-ddd, webapi-mvc, express-ddd, fastify-clean, modular, blank)')
-    .option('-f, --frontend <type>', 'Frontend framework (vue3, react, nextjs, nuxt3)')
-    .option('-d, --database <type>', 'Database (postgres, mysql, sqlite, none)')
-    .option('--db <type>', 'Database alias (postgres, mysql, sqlite, none)')
-    .option('-p, --package-manager <pm>', 'Package manager (pnpm, npm, bun)')
-    .option('--pm <pm>', 'Package manager shorthand')
+    .addOption(new Option('-b, --backend <type>', 'Backend framework').choices(['dotnet', 'node', 'fastapi']))
+    .addOption(
+      new Option('-a, --arch <architecture>', 'Backend architecture').choices([
+        'webapi-ddd',
+        'webapi-mvc',
+        'express-ddd',
+        'fastify-clean',
+        'modular',
+        'blank',
+      ]),
+    )
+    .addOption(new Option('-f, --frontend <type>', 'Frontend framework').choices(['vue3', 'react', 'nextjs', 'nuxt3']))
+    .addOption(new Option('-d, --database <type>', 'Database').choices(['postgres', 'mysql', 'sqlite', 'none']))
+    .addOption(new Option('--db <type>', 'Database alias').choices(['postgres', 'mysql', 'sqlite', 'none']))
+    .addOption(new Option('-p, --package-manager <pm>', 'Package manager').choices(['pnpm', 'npm', 'bun']))
+    .addOption(new Option('--pm <pm>', 'Package manager shorthand').choices(['pnpm', 'npm', 'bun']))
     .option('--dry-run', 'Generate execution plan without writing files to disk', false)
-    .option('--preset <presetName>', 'Use a built-in v3 stack preset')
+    .addOption(
+      new Option('--preset <presetName>', 'Use a built-in v3 stack preset').choices([
+        'dotnet-clean-react',
+        'node-fastify-clean-vue',
+        'fastapi-modular-react',
+        'dotnet-clean-api',
+        'node-express-clean-next',
+        'fastapi-modular-nuxt',
+      ]),
+    )
     .option('--offline', 'Use vendored blueprints and skip remote generator downloads', false)
     .option('--no-ai', 'Skip AI skill and MCP setup')
     .option('-y, --yes', 'Use defaults and skip interactive questionnaire', false)
@@ -125,9 +145,15 @@ export async function run() {
 
   let projectName = rawArgName || 'my-p-app';
   let packageManager: PackageManager = (options.packageManager as PackageManager) || (options.pm as PackageManager) || 'pnpm';
+  const backendType = (options.backend as BackendType) || 'dotnet';
+  const defaultArchByBackend: Record<BackendType, string> = {
+    dotnet: 'webapi-ddd',
+    node: 'fastify-clean',
+    fastapi: 'modular',
+  };
   let backend = {
-    type: (options.backend as BackendType) || 'dotnet',
-    architecture: options.arch || 'webapi-ddd',
+    type: backendType,
+    architecture: options.arch || defaultArchByBackend[backendType],
     version: '8.0',
   };
   let database: DatabaseChoice = (options.database as DatabaseChoice) || (options.db as DatabaseChoice) || 'postgres';
@@ -264,6 +290,9 @@ export async function run() {
 }
 
 run().catch((err) => {
-  console.error(err);
+  console.error(pc.red(`Error: ${err instanceof Error ? err.message : String(err)}`));
+  if (process.env.CREATE_TEMPLATE_DEBUG) {
+    console.error(err);
+  }
   process.exit(1);
 });

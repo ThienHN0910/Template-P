@@ -1,6 +1,6 @@
 import type { FileOperation } from '../operations.js';
 
-export function getNextAppOperations(): FileOperation[] {
+export function getNextAppOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
     name: '@project/frontend',
     version: '1.0.0',
@@ -12,7 +12,7 @@ export function getNextAppOperations(): FileOperation[] {
       start: 'next start',
     },
     dependencies: {
-      '@project/api-client': 'workspace:*',
+      '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
       next: '^15.1.7',
       react: '^19.0.0',
       'react-dom': '^19.0.0',

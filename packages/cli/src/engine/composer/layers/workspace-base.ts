@@ -5,9 +5,16 @@ export function getWorkspaceBaseOperations(
   packageManager: string,
   database = 'postgresql',
   frontend = 'react',
+  backend = 'dotnet',
 ): FileOperation[] {
   const pmRun = packageManager === 'npm' ? 'npm run' : packageManager;
-  const pmFilter = packageManager === 'pnpm' ? 'pnpm --filter' : packageManager === 'yarn' ? 'yarn workspace' : 'npm --workspace';
+  // Run a script in one workspace package, per package manager.
+  const pmWorkspaceRun = (pkg: string, script: string): string =>
+    packageManager === 'npm'
+      ? `npm run ${script} --workspace=${pkg}`
+      : packageManager === 'bun'
+        ? `bun run --filter ${pkg} ${script}`
+        : `pnpm --filter ${pkg} ${script}`;
 
   const db = database.replace(/^database\//, '').toLowerCase();
 
@@ -23,7 +30,8 @@ export function getWorkspaceBaseOperations(
         'DB_NAME=appdb',
         'DB_USER=root',
         'DB_PASSWORD=<db_password>',
-        'CONNECTION_STRING=Server=localhost;Port=3306;Database=appdb;User=root;Password=<db_password>;',
+        'DATABASE_URL=mysql://root:<db_password>@localhost:3306/appdb',
+        ...(backend === 'dotnet' ? ['CONNECTION_STRING=Server=localhost;Port=3306;Database=appdb;User=root;Password=<db_password>;'] : []),
       ].join('\n') + '\n';
 
       composeContent = [
@@ -58,7 +66,8 @@ export function getWorkspaceBaseOperations(
         'DB_NAME=appdb',
         'DB_USER=sa',
         'DB_PASSWORD=<db_password>',
-        'CONNECTION_STRING=Server=localhost,1433;Database=appdb;User Id=sa;Password=<db_password>;TrustServerCertificate=True;',
+        'DATABASE_URL=sqlserver://sa:<db_password>@localhost:1433/appdb',
+        ...(backend === 'dotnet' ? ['CONNECTION_STRING=Server=localhost,1433;Database=appdb;User Id=sa;Password=<db_password>;TrustServerCertificate=True;'] : []),
       ].join('\n') + '\n';
 
       composeContent = [
@@ -93,7 +102,8 @@ export function getWorkspaceBaseOperations(
         'DB_NAME=appdb',
         'DB_USER=root',
         'DB_PASSWORD=<db_password>',
-        'CONNECTION_STRING=mongodb://root:<db_password>@localhost:27017/appdb?authSource=admin',
+        'MONGODB_URI=mongodb://root:<db_password>@localhost:27017/appdb?authSource=admin',
+        ...(backend === 'dotnet' ? ['CONNECTION_STRING=mongodb://root:<db_password>@localhost:27017/appdb?authSource=admin'] : []),
       ].join('\n') + '\n';
 
       composeContent = [
@@ -124,7 +134,8 @@ export function getWorkspaceBaseOperations(
     case 'sqlite':
       envExampleContent = [
         `PROJECT_NAME=${projectName}`,
-        'CONNECTION_STRING=Data Source=app.db',
+        'DATABASE_URL=file:./app.db',
+        ...(backend === 'dotnet' ? ['CONNECTION_STRING=Data Source=app.db'] : []),
       ].join('\n') + '\n';
       composeContent = null;
       break;
@@ -145,7 +156,8 @@ export function getWorkspaceBaseOperations(
         'DB_NAME=appdb',
         'DB_USER=postgres',
         'DB_PASSWORD=<db_password>',
-        'CONNECTION_STRING=Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=<db_password>',
+        'DATABASE_URL=postgresql://postgres:<db_password>@localhost:5432/appdb',
+        ...(backend === 'dotnet' ? ['CONNECTION_STRING=Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=<db_password>'] : []),
       ].join('\n') + '\n';
 
       composeContent = [
@@ -174,28 +186,53 @@ export function getWorkspaceBaseOperations(
       break;
   }
 
+  const hasFrontend = frontend !== 'none';
+  const backendDev =
+    backend === 'dotnet'
+      ? 'dotnet run --project apps/backend/src/API/API.csproj'
+      : backend === 'python'
+        ? 'python -m uvicorn app.main:app --reload --app-dir apps/backend --port 5000'
+        : pmWorkspaceRun('@project/backend', 'dev');
+  const frontendDev = pmWorkspaceRun('@project/frontend', 'dev');
+
   const scripts: Record<string, string> = {
-    dev: `${pmFilter} ./apps/* --parallel dev`,
-    build: `${pmFilter} ./packages/* --filter ./apps/* build`,
-    test: `${pmFilter} ./packages/* --filter ./apps/* test`,
-    lint: `${pmFilter} ./packages/* --filter ./apps/* lint`,
-    format: `${pmFilter} ./packages/* --filter ./apps/* format`,
-    ...(frontend !== 'none'
-      ? { 'api:sync': 'dotnet run --project apps/backend/src/API/API.csproj -- --export-openapi && pnpm --filter @project/api-client generate' }
+    'dev:backend': backendDev,
+    ...(hasFrontend ? { 'dev:frontend': frontendDev } : {}),
+    dev: hasFrontend
+      ? `concurrently -n "BE,FE" "${backendDev.replace(/"/g, '\\"')}" "${frontendDev}"`
+      : backendDev,
+    ...(hasFrontend ? { 'build:frontend': pmWorkspaceRun('@project/frontend', 'build') } : {}),
+    ...(backend === 'node' ? { 'build:backend': pmWorkspaceRun('@project/backend', 'build') } : {}),
+    ...(backend === 'dotnet' && hasFrontend
+      ? { 'api:sync': `dotnet run --project apps/backend/src/API/API.csproj -- --export-openapi && ${pmWorkspaceRun('@project/api-client', 'generate')}` }
       : {}),
-    'infra:up': 'docker compose -f infra/compose.yaml up -d',
-    'infra:down': 'docker compose -f infra/compose.yaml down',
-    'db:migrate': 'dotnet run --project apps/backend/src/API/API.csproj -- --migrate',
-    'db:seed': 'dotnet run --project apps/backend/src/API/API.csproj -- --seed',
+    ...(composeContent !== null
+      ? {
+          'infra:up': 'docker compose -f infra/compose.yaml up -d',
+          'infra:down': 'docker compose -f infra/compose.yaml down',
+        }
+      : {}),
+    ...(backend === 'dotnet'
+      ? {
+          'db:migrate': 'dotnet run --project apps/backend/src/API/API.csproj -- --migrate',
+          'db:seed': 'dotnet run --project apps/backend/src/API/API.csproj -- --seed',
+        }
+      : backend === 'node' && db !== 'mongodb' && db !== 'none'
+        ? { 'db:migrate': packageManager === 'pnpm' ? 'pnpm --filter @project/backend exec prisma migrate dev' : 'cd apps/backend && npx prisma migrate dev' }
+        : {}),
   };
 
-  const rootPackageJson = {
+  const rootPackageJson: Record<string, unknown> = {
     name: projectName,
     version: '1.0.0',
     private: true,
     type: 'module',
+    // npm and bun read workspaces from package.json; pnpm uses
+    // pnpm-workspace.yaml (emitted below).
+    ...(packageManager === 'pnpm' ? {} : { workspaces: ['apps/*', 'packages/*'] }),
     scripts,
     devDependencies: {
+      ...(hasFrontend ? { concurrently: '^9.1.2' } : {}),
       typescript: '^7.0.2',
     },
   };
@@ -206,6 +243,7 @@ export function getWorkspaceBaseOperations(
     'build/',
     'bin/',
     'obj/',
+    '__pycache__/',
     '.env',
     '.env.*',
     '!.env.example',
@@ -213,34 +251,44 @@ export function getWorkspaceBaseOperations(
     '*.suo',
   ].join('\n') + '\n';
 
+  const installLines =
+    backend === 'python'
+      ? [`${packageManager} install`, 'pip install -r apps/backend/requirements.txt']
+      : backend === 'dotnet'
+        ? [`${packageManager} install`, 'dotnet restore apps/backend/Backend.sln']
+        : [`${packageManager} install`];
+
   const readmeLines = [
     `# ${projectName}`,
     '',
-    frontend === 'none'
-      ? 'Backend API service generated with [Template-P](https://github.com/ThienHN0910/Template-P).'
-      : 'Full-stack project generated with [Template-P](https://github.com/ThienHN0910/Template-P).',
+    hasFrontend
+      ? 'Full-stack project generated with [Template-P](https://github.com/ThienHN0910/Template-P).'
+      : 'Backend API service generated with [Template-P](https://github.com/ThienHN0910/Template-P).',
     '',
     '## Getting Started',
     '',
     '```bash',
+    '# 1. Install dependencies',
+    ...installLines,
+    '',
+    '# 2. Configure environment',
+    'cp .env.example .env',
   ];
 
+  let step = 3;
   if (composeContent !== null) {
-    readmeLines.push(
-      '# 1. Start database container',
-      `${pmRun} infra:up`,
-      '',
-      frontend === 'none' ? '# 2. Start development server' : '# 2. Start development servers',
-      `${pmRun} dev`,
-    );
-  } else {
-    readmeLines.push(
-      frontend === 'none' ? '# Start development server' : '# Start development servers',
-      `${pmRun} dev`,
-    );
+    readmeLines.push('', `# ${step}. Start database container`, `${pmRun} infra:up`);
+    step += 1;
   }
-
-  readmeLines.push('```', '');
+  readmeLines.push(
+    '',
+    hasFrontend ? `# ${step}. Start development servers (backend + frontend)` : `# ${step}. Start development server`,
+    `${pmRun} dev`,
+    '```',
+    '',
+    'Backend API: http://localhost:5000/api/health' + (hasFrontend ? ' · Frontend: see terminal output for its URL.' : ''),
+    '',
+  );
   const readmeContent = readmeLines.join('\n');
 
   const operations: FileOperation[] = [
@@ -248,6 +296,14 @@ export function getWorkspaceBaseOperations(
     { kind: 'createFile', path: '.gitignore', content: gitignoreContent },
     { kind: 'createFile', path: '.env.example', content: envExampleContent },
   ];
+
+  if (packageManager === 'pnpm') {
+    operations.push({
+      kind: 'createFile',
+      path: 'pnpm-workspace.yaml',
+      content: "packages:\n  - 'apps/*'\n  - 'packages/*'\n",
+    });
+  }
 
   if (composeContent !== null) {
     operations.push({ kind: 'createFile', path: 'infra/compose.yaml', content: composeContent });

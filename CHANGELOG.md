@@ -20,6 +20,23 @@ semantic versioning for the published CLI.
 
 ### Fixed
 
+- Preset output is now runnable end to end: Node presets gain a
+  Fastify/Express server entry with package name and dev/build scripts,
+  FastAPI presets gain `app/main.py` and `requirements.txt`, root scripts
+  match the chosen backend and package manager (previously Node/FastAPI
+  presets shipped `dotnet run` scripts), pnpm presets include
+  `pnpm-workspace.yaml`, npm presets use npm-compatible workspace
+  dependencies instead of the `workspace:` protocol, `.env.example` carries
+  a `DATABASE_URL`/`MONGODB_URI` for non-.NET backends, and the generated
+  README includes install and environment setup steps.
+- CLI UX: `--version`/`-v` now works, invalid option values list the
+  allowed choices, errors print a single clear message instead of a stack
+  trace (set `CREATE_TEMPLATE_DEBUG=1` for the stack), and
+  `--backend node|fastapi --yes` defaults to a compatible architecture
+  instead of failing on the .NET default.
+- The published npm tarball now includes the MIT `LICENSE` file, and the
+  CLI bin entries are executable in git.
+
 - Preset scaffolding (`--preset`) now applies the same project-name
   validation, target-directory resolution, and non-empty-target refusal as
   the default flow; the v3 engine additionally refuses non-empty targets and

@@ -18,7 +18,8 @@
     "dist",
     "bin",
     "templates",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup && node ./scripts/copy-templates.js",

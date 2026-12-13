@@ -1,6 +1,6 @@
 import type { FileOperation } from '../operations.js';
 
-export function getNuxtAppOperations(): FileOperation[] {
+export function getNuxtAppOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
     name: '@project/frontend',
     version: '1.0.0',
@@ -13,7 +13,7 @@ export function getNuxtAppOperations(): FileOperation[] {
       preview: 'nuxt preview',
     },
     dependencies: {
-      '@project/api-client': 'workspace:*',
+      '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
       nuxt: '^3.15.4',
       vue: '^3.5.13',
     },

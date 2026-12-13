@@ -21,6 +21,8 @@ import { getReactViteOperations } from './composer/layers/react-vite.js';
 import { getVueViteOperations } from './composer/layers/vue-vite.js';
 import { getNextAppOperations } from './composer/layers/next-app.js';
 import { getNuxtAppOperations } from './composer/layers/nuxt-app.js';
+import { getNodeBackendOperations } from './composer/layers/node-backend.js';
+import { getPythonBackendOperations } from './composer/layers/python-backend.js';
 import type { FileOperation } from './composer/operations.js';
 import { applyOperations } from './composer/operations.js';
 import { VirtualFileSystem } from './composer/virtual-fs.js';
@@ -72,12 +74,20 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
       normalizedConfig.project.packageManager,
       normalizedConfigWithDb.database,
       normalizedConfig.frontend.framework,
+      normalizedConfig.backend.runtime,
     ),
   );
 
   // Backend
   if (resolution.resolvedIds.includes('backend/aspnet-core') && resolution.resolvedIds.includes('architecture/clean')) {
     operations.push(...getDotnetCleanOperations(normalizedConfig.project.name));
+  }
+
+  // Runnable backend entry (Node/Python presets previously had none)
+  if (normalizedConfig.backend.runtime === 'node') {
+    operations.push(...getNodeBackendOperations(normalizedConfig.backend.framework));
+  } else if (normalizedConfig.backend.runtime === 'python') {
+    operations.push(...getPythonBackendOperations(normalizedConfigWithDb.database ?? 'postgresql'));
   }
 
   // Database / Data Access Layer Dispatch
@@ -122,16 +132,16 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
   // Client & Frontend
   if (resolution.resolvedIds.includes('frontend/react')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getReactViteOperations());
+    operations.push(...getReactViteOperations(normalizedConfig.project.packageManager));
   } else if (resolution.resolvedIds.includes('frontend/vue')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getVueViteOperations());
+    operations.push(...getVueViteOperations(normalizedConfig.project.packageManager));
   } else if (resolution.resolvedIds.includes('frontend/next')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getNextAppOperations());
+    operations.push(...getNextAppOperations(normalizedConfig.project.packageManager));
   } else if (resolution.resolvedIds.includes('frontend/nuxt')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getNuxtAppOperations());
+    operations.push(...getNuxtAppOperations(normalizedConfig.project.packageManager));
   }
 
   // Manifest & Config
