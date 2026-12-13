@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getReactViteOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
@@ -13,16 +14,16 @@ export function getReactViteOperations(packageManager = 'pnpm'): FileOperation[]
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      react: '^19.3.1',
-      'react-dom': '^19.3.1',
+      react: NPM_VERSIONS.react,
+      'react-dom': NPM_VERSIONS['react-dom'],
     },
     devDependencies: {
-      '@types/react': '^19.3.3',
-      '@types/react-dom': '^19.3.0',
-      '@vitejs/plugin-react': '^4.7.0',
-      tailwindcss: '^4.3.5',
-      typescript: '^7.0.2',
-      vite: '^6.4.6',
+      '@types/react': NPM_VERSIONS['@types/react'],
+      '@types/react-dom': NPM_VERSIONS['@types/react-dom'],
+      '@vitejs/plugin-react': NPM_VERSIONS['@vitejs/plugin-react'],
+      tailwindcss: NPM_VERSIONS.tailwindcss,
+      typescript: NPM_VERSIONS.typescript,
+      vite: NPM_VERSIONS.vite,
     },
   };
 

@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
 export function getDotnetCleanOperations(projectName: string): FileOperation[] {
   const domainCsproj = `<Project Sdk="Microsoft.NET.Sdk">
@@ -66,9 +67,9 @@ public interface IApplicationDbContext
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
     <ProjectReference Include="..\\Infrastructure\\Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.2" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="${NUGET_VERSIONS['Microsoft.AspNetCore.OpenApi']}" />
+    <PackageReference Include="Microsoft.OpenApi" Version="${NUGET_VERSIONS['Microsoft.OpenApi']}" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="${NUGET_VERSIONS['Swashbuckle.AspNetCore']}" />
   </ItemGroup>
 </Project>
 `;

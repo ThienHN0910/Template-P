@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { PYTHON_VERSIONS } from '../../../versions.js';
 
 /**
  * Runnable FastAPI backend entry for v3 presets. Previously the preset
@@ -6,17 +7,19 @@ import type { FileOperation } from '../operations.js';
  * Python project had no app entry point and no dependency manifest.
  */
 export function getPythonBackendOperations(database: string): FileOperation[] {
+  const req = (name: keyof typeof PYTHON_VERSIONS, extras = '') =>
+    `${name}${extras}>=${PYTHON_VERSIONS[name]}`;
   const dbDeps: Record<string, string[]> = {
-    postgresql: ['sqlalchemy[asyncio]>=2.1.10', 'psycopg[binary]>=3.3.10'],
-    mysql: ['sqlalchemy[asyncio]>=2.1.10', 'asyncmy>=0.2'],
-    sqlserver: ['sqlalchemy[asyncio]>=2.1.10', 'aioodbc>=0.5'],
-    sqlite: ['sqlalchemy[asyncio]>=2.1.10', 'aiosqlite>=0.22.1'],
-    mongodb: ['pymongo>=4.9'],
+    postgresql: [req('sqlalchemy', '[asyncio]'), req('psycopg', '[binary]')],
+    mysql: [req('sqlalchemy', '[asyncio]'), req('asyncmy')],
+    sqlserver: [req('sqlalchemy', '[asyncio]'), req('aioodbc')],
+    sqlite: [req('sqlalchemy', '[asyncio]'), req('aiosqlite')],
+    mongodb: [req('pymongo')],
   };
   const requirements = [
-    'fastapi>=0.168',
-    'uvicorn[standard]>=0.56',
-    'pydantic>=2.14',
+    req('fastapi'),
+    req('uvicorn', '[standard]'),
+    req('pydantic'),
     ...(dbDeps[database] ?? []),
     '',
   ].join('\n');

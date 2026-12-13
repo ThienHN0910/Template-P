@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getNodePrismaOperations(
   provider: 'postgresql' | 'sqlserver' | 'mysql' | 'sqlite'
@@ -46,10 +47,10 @@ export default prisma;
       path: 'apps/backend/package.json',
       data: {
         dependencies: {
-          '@prisma/client': '^7.10.1',
+          '@prisma/client': NPM_VERSIONS['@prisma/client'],
         },
         devDependencies: {
-          prisma: '^7.10.1',
+          prisma: NPM_VERSIONS.prisma,
         },
       },
     },

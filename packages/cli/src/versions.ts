@@ -1,0 +1,102 @@
+/**
+ * Single source of truth for dependency versions emitted into generated
+ * projects (composer layers, hybrid frontend layering, workspace manifests).
+ *
+ * Template manifests under `templates/` must declare the same versions;
+ * `tests/version-drift.test.ts` fails when they disagree. Dependabot only
+ * sees the template manifests, so a Dependabot bump must be mirrored here
+ * in the same change (the drift test enforces it) and verified by
+ * scaffolding before merge. Major bumps are a deliberate decision, not an
+ * automated one: Dependabot is configured to ignore semver-major updates.
+ *
+ * Versions below are the combinations verified to install/build/run
+ * together for the golden presets, not necessarily the newest majors.
+ */
+export const NPM_VERSIONS = {
+  '@fastify/cors': '^10.1.0',
+  '@prisma/client': '^7.10.1',
+  '@types/cors': '^2.8.19',
+  '@types/express': '^5.0.6',
+  '@types/node': '^22.20.8',
+  '@types/react': '^19.3.3',
+  '@types/react-dom': '^19.3.0',
+  '@vitejs/plugin-react': '^4.7.0',
+  '@vitejs/plugin-vue': '^5.2.4',
+  concurrently: '^9.2.5',
+  cors: '^2.8.6',
+  dotenv: '^18.0.10',
+  express: '^4.22.3',
+  fastify: '^5.12.9',
+  mongodb: '^6.22.0',
+  next: '^15.5.29',
+  'next-themes': '^0.4.6',
+  nuxt: '^3.21.11',
+  pinia: '^4.1.0',
+  prisma: '^7.10.1',
+  react: '^19.3.1',
+  'react-dom': '^19.3.1',
+  sass: '^1.109.0',
+  tailwindcss: '^4.3.5',
+  tsx: '^4.23.16',
+  typescript: '^7.0.2',
+  vite: '^6.4.6',
+  vue: '^3.5.47',
+  'vue-i18n': '^11.5.0',
+  'vue-tsc': '^3.4.1',
+} as const;
+
+/** NuGet versions for generated .NET 10 (preset / golden) projects. */
+export const NUGET_VERSIONS = {
+  'Microsoft.AspNetCore.OpenApi': '10.0.16',
+  'Microsoft.EntityFrameworkCore': '10.0.16',
+  'Microsoft.EntityFrameworkCore.Sqlite': '10.0.16',
+  'Microsoft.EntityFrameworkCore.SqlServer': '10.0.16',
+  'MongoDB.Driver': '3.2.1',
+  'MySql.EntityFrameworkCore': '10.0.12',
+  'Npgsql.EntityFrameworkCore.PostgreSQL': '10.0.4',
+  'SQLitePCLRaw.bundle_e_sqlite3': '3.0.5',
+  // Legacy entries removed with the Swashbuckle startup-crash fix.
+  'Microsoft.OpenApi': '2.13.1',
+  'Swashbuckle.AspNetCore': '7.3.2',
+} as const;
+
+/**
+ * NuGet versions for the legacy v2 .NET 8 templates (deprecated surface,
+ * frozen). EF Core 8.0.x is the last line targeting net8.0; Swashbuckle
+ * 6.9.0 is the last line compatible with it. Do not raise these to the
+ * .NET 10 line above.
+ */
+export const NUGET_NET8_VERSIONS = {
+  'Microsoft.EntityFrameworkCore': '8.0.34',
+  'Microsoft.EntityFrameworkCore.Design': '8.0.34',
+  'Microsoft.EntityFrameworkCore.Sqlite': '8.0.34',
+  'Npgsql.EntityFrameworkCore.PostgreSQL': '8.0.11',
+  'Pomelo.EntityFrameworkCore.MySql': '8.0.3',
+  'Swashbuckle.AspNetCore': '6.9.0',
+} as const;
+
+/** Python requirement floors (`name>=floor`) for generated FastAPI projects. */
+export const PYTHON_VERSIONS = {
+  aioodbc: '0.5',
+  aiosqlite: '0.22.1',
+  asyncmy: '0.2',
+  fastapi: '0.168.0',
+  psycopg: '3.3.10',
+  'psycopg2-binary': '2.9.13',
+  pydantic: '2.14.4',
+  'pydantic-settings': '2.16.4',
+  pymongo: '4.9',
+  pymysql: '1.2.4',
+  'python-dotenv': '1.2.4',
+  sqlalchemy: '2.1.10',
+  sqlmodel: '0.0.50',
+  uvicorn: '0.56.0',
+} as const;
+
+/** Container images for generated docker compose files. */
+export const DOCKER_IMAGES = {
+  postgres: 'postgres:17-alpine',
+  mysql: 'mysql:8.4',
+  sqlserver: 'mcr.microsoft.com/mssql/server:2022-latest',
+  mongodb: 'mongo:7',
+} as const;

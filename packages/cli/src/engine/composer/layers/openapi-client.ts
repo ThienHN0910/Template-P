@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getOpenApiClientOperations(): FileOperation[] {
   const pkgJson = {
@@ -11,7 +12,7 @@ export function getOpenApiClientOperations(): FileOperation[] {
       build: 'tsc',
     },
     devDependencies: {
-      typescript: '^7.0.2',
+      typescript: NPM_VERSIONS.typescript,
     },
   };
 

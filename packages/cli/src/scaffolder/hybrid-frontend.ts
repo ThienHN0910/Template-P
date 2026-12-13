@@ -1,4 +1,5 @@
 import fsp from 'node:fs/promises';
+import { NPM_VERSIONS } from '../versions.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execa } from 'execa';
@@ -158,10 +159,10 @@ async function layerVueCustomizations(
     pkg.devDependencies = pkg.devDependencies || {};
 
     if (config.frontend.features.i18n) {
-      pkg.dependencies['vue-i18n'] = '^11.5.0';
+      pkg.dependencies['vue-i18n'] = NPM_VERSIONS['vue-i18n'];
     }
     if (config.frontend.features.styling === 'scss') {
-      pkg.devDependencies['sass'] = '^1.109.0';
+      pkg.devDependencies['sass'] = NPM_VERSIONS['sass'];
     }
     await fsp.writeFile(pkgPath, JSON.stringify(pkg, null, 2), 'utf-8');
   }

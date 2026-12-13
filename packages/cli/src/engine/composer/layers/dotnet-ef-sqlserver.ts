@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
 export function getDotnetEfSqlServerOperations(): FileOperation[] {
   const infraCsproj = `<Project Sdk="Microsoft.NET.Sdk">
@@ -10,8 +11,8 @@ export function getDotnetEfSqlServerOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore']}" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore.SqlServer']}" />
   </ItemGroup>
 </Project>
 `;

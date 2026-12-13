@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getNodeMongoOperations(): FileOperation[] {
   const dbTs = `import { MongoClient, type Db, type Collection } from 'mongodb';
@@ -31,7 +32,7 @@ export default client;
       path: 'apps/backend/package.json',
       data: {
         dependencies: {
-          mongodb: '^6.22.0',
+          mongodb: NPM_VERSIONS.mongodb,
         },
       },
     },

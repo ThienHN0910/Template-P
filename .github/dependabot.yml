@@ -1,9 +1,19 @@
 version: 2
+# Major bumps are a deliberate, verified decision (scaffold + build + run),
+# never an automated PR: every entry ignores semver-major updates. Template
+# manifest bumps must be mirrored in packages/cli/src/versions.ts in the
+# same change; tests/version-drift.test.ts enforces it.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       development-dependencies:
         dependency-type: development
@@ -11,10 +21,30 @@ updates:
     directory: /packages/cli
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      cli-dependencies:
+        patterns:
+          - '*'
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      actions-dependencies:
+        patterns:
+          - '*'
   # Template manifests ship to users, so keep their dependencies patched too.
   - package-ecosystem: npm
     directories:
@@ -24,9 +54,14 @@ updates:
       - /templates/frontend/nuxt3-app
       - /templates/frontend/react-vite
       - /templates/frontend/vue3-vite
-      - /templates/v3/frontend/react-vite
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       template-dependencies:
         patterns:
@@ -37,6 +72,12 @@ updates:
       - /templates/backend/fastapi-modular
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       template-dependencies:
         patterns:
@@ -46,9 +87,14 @@ updates:
       - /templates/backend/dotnet-8-webapi-ddd
       - /templates/backend/dotnet-8-webapi-mvc
       - /templates/backend/dotnet-blank
-      - /templates/v3/backend/dotnet-clean
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       template-dependencies:
         patterns:
