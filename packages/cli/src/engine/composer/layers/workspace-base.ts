@@ -307,7 +307,13 @@ export function getWorkspaceBaseOperations(
       kind: 'createFile',
       path: 'pnpm-workspace.yaml',
       content:
-        "packages:\n  - 'apps/*'\n  - 'packages/*'\nallowBuilds:\n  esbuild: true\n  prisma: true\n  '@prisma/engines': true\n",
+        // pnpm 11 strictDepBuilds fails install (ERR_PNPM_IGNORED_BUILDS)
+        // when a dependency build script is not reviewed here. The Node
+        // preset's Prisma stack ships three: prisma (preinstall),
+        // @prisma/engines and @prisma/client (postinstall). The client
+        // postinstall is denied on purpose: the backend's own
+        // postinstall already runs `prisma generate` against the schema.
+        "packages:\n  - 'apps/*'\n  - 'packages/*'\nallowBuilds:\n  esbuild: true\n  prisma: true\n  '@prisma/engines': true\n  '@prisma/client': false\n",
     });
   }
 

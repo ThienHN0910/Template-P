@@ -52,7 +52,9 @@ export const NPM_VERSIONS = {
   'react-dom': '^19.3.1',
   sass: '^1.109.0',
   tailwindcss: '^4.3.5',
-  tsx: '^4.23.16',
+  // Exact: 4.23.16 is too fresh for pnpm minimumReleaseAge and makes
+  // first install mutate pnpm-workspace.yaml.
+  tsx: '4.23.15',
   typescript: '^7.0.2',
   // Golden frontend tooling (vue-tsc, typescript-eslint) does not support
   // the TypeScript 7 API yet; generated frontends pin the 6.x line.
