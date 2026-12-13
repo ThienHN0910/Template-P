@@ -19,6 +19,9 @@ Requires **Node.js 22.13 or later** (Node.js 24 recommended).
 ```bash
 npx @thienhn/create-template my-app --preset dotnet-clean-vue
 cd my-app
+cp .env.example .env   # set a real JWT_KEY (>= 32 chars) and DB_PASSWORD
+pnpm install
+pnpm docker:up         # migrate -> API :5000, frontend :3000
 ```
 
 Golden presets are the recommended path; the legacy interactive (v2)
@@ -60,8 +63,26 @@ end to end, and may be removed in the next major version.
 
 ```bash
 npx @thienhn/create-template my-app --preset dotnet-clean-vue
+# Exact file list a scaffold would write, without writing it:
 npx @thienhn/create-template my-app --dry-run --preset dotnet-clean-vue
 ```
+
+## AI-native context
+
+Golden presets ship a curated AI-context bundle: tailored
+`AGENTS.md`/`CLAUDE.md`, Cursor and Copilot pointers, six task skills
+in `.agents/skills/`, and `.mcp.json` with MCP servers pinned to exact
+versions (database URL from the `DATABASE_URL` environment variable).
+The same bundle drops into an existing project without scaffolding:
+
+```bash
+npx @thienhn/create-template --ai-context .            # never overwrites
+npx @thienhn/create-template --ai-context . --dry-run  # preview + skips
+npx @thienhn/create-template --ai-context . --force    # overwrite
+```
+
+Existing files are reported as skipped unless `--force` is given.
+Pass `--no-ai` with a golden preset to omit the bundle.
 
 ## Usage
 

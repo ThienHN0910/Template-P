@@ -25,9 +25,19 @@ Requires **Node.js 22.13 or later** (Node.js 24 recommended).
 ```bash
 npx @thienhn/create-template my-app --preset dotnet-clean-vue
 cd my-app
+cp .env.example .env   # set a real JWT_KEY (>= 32 chars) and DB_PASSWORD
+pnpm install
+pnpm docker:up         # full stack: migrate -> API :5000, frontend :3000
+# ...or local dev against the compose database:
+pnpm infra:up && pnpm db:migrate && pnpm dev
 ```
 
-The golden presets above are the recommended path. Running without
+That is the whole golden path: one command scaffolds a complete base
+(auth, EF Core database with migration + seed, frontend shell, tests,
+lint/format gates, generated CI, Docker Compose, and an AI-context
+bundle for coding agents), and the generated README/AGENTS.md carry
+the exact commands from there. The golden presets are the
+recommended path. Running without
 `--preset` uses the legacy interactive (v2) flow, which is **deprecated**
 and will be removed in the next major version.
 
@@ -38,19 +48,21 @@ and will be removed in the next major version.
   migration and seed, JWT register/login with BCrypt password hashing,
   protected endpoints, frontend login/register/dashboard with route guards,
   backend + frontend tests, lint/format gates, generated CI, Docker
-  Compose full stack, and basic `AGENTS.md`/`CLAUDE.md` AI context.
+  Compose full stack, and a first-class AI-context bundle (below).
   Verified end to end in CI, including the auth flow against SQLite.
 - **Experimental presets** — Node.js (Fastify/Express) and Python FastAPI
   stacks, frozen and labeled as such; see the preset table.
-- **Dry-run planning** — preview the execution plan before any file is
-  written.
+- **Dry-run planning** — preview the exact file list a scaffold would
+  write (same composer output, not an approximation) before any file
+  is written.
 - **Offline mode** — `--offline --no-ai` scaffolds entirely from bundled
   blueprints, with no upstream-generator or dynamic-skill downloads.
 - **Pinned upstream tooling** — when the network is used, generators are
   invoked at exact pinned versions, never a floating `latest` tag, and any
   fallback to a bundled template is reported, not silent.
-- **Optional AI tooling** — agent skills and MCP configuration can be added
-  to the generated project.
+- **AI-native context** — golden presets ship a curated agent bundle
+  (guide, per-tool pointers, six skills, pinned MCP), and
+  `--ai-context` drops the same bundle into an existing project.
 - **No telemetry** is added to generated projects.
 
 ## Two surfaces in CLI 3.0.0
@@ -108,9 +120,44 @@ end to end, and may be removed in the next major version.
 # Generate from a preset
 npx @thienhn/create-template my-app --preset dotnet-clean-vue
 
-# Preview the plan without writing files
+# Preview the exact files that would be written, without writing them
 npx @thienhn/create-template my-app --dry-run --preset dotnet-clean-vue
 ```
+
+## AI-native context
+
+In the AI-agent era, the durable value of a template is not just code:
+it is the context that makes an agent productive in the project from
+the first prompt. Golden presets therefore ship a curated bundle, and
+the same bundle can be dropped into a project you already have:
+
+```bash
+# Into an existing project (default: current directory)
+npx @thienhn/create-template --ai-context .
+npx @thienhn/create-template --ai-context ../my-project --dry-run  # preview
+npx @thienhn/create-template --ai-context . --force               # overwrite
+```
+
+The bundle is deliberately small — six skills, not fifty-two:
+
+- `AGENTS.md` — the shared guide: stack, exact commands, architecture
+  boundaries, auth/database conventions, and a do-not list. Tailored
+  to the detected stack (a Template-P golden project is recognized
+  from its `template-p.config.json`).
+- `CLAUDE.md`, `.cursor/rules/project.mdc`,
+  `.github/muse-instructions.md` — thin per-tool pointers to it.
+- `.agents/skills/` — six task playbooks: verify-before-done,
+  add-api-endpoint, add-frontend-page, database-change, write-tests,
+  review-diff.
+- `.mcp.json` — MCP servers (filesystem, Chrome DevTools, and
+  PostgreSQL when applicable) pinned to exact versions; the database
+  connection string comes from the `DATABASE_URL` environment
+  variable, never a committed credential.
+
+Safety: `--ai-context` never overwrites existing files unless
+`--force` is given, reports every skipped file, supports `--dry-run`,
+and refuses symlinked targets/destinations. Golden presets include
+the bundle by default; pass `--no-ai` to omit it.
 
 ## Usage
 

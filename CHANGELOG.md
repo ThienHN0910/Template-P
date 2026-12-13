@@ -5,6 +5,27 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### AI-native context (Phase 3: C)
+
+- New `--ai-context [dir]` command: drops a curated AI-context bundle
+  into an existing project without scaffolding an app — tailored
+  `AGENTS.md`/`CLAUDE.md`, Cursor rules, Copilot instructions, six
+  task skills under `.agents/skills/`, and `.mcp.json` with MCP
+  servers pinned to exact versions (database URL from the
+  `DATABASE_URL` environment variable, never a committed credential).
+  Stack is detected from `template-p.config.json`/`package.json`.
+  Existing files are never overwritten unless `--force` is given;
+  skipped files are reported; `--dry-run` previews; symlinked
+  targets/destinations are refused.
+- Golden presets now ship the same bundle by default (previously only
+  basic `AGENTS.md`/`CLAUDE.md`); `--no-ai` omits it. The bundle
+  replaces fetching dozens of third-party skills with six curated
+  playbooks for the work the generated stack actually does.
+- `--dry-run` file lists are now exact: the planner and the scaffolder
+  share one composer pass (`collectScaffoldOperations`), so the plan
+  lists precisely what a real scaffold would write instead of a
+  hard-coded 4-5 file approximation.
+
 ### Golden complete base (Phase 2: B)
 
 - Golden .NET presets (`dotnet-clean-vue`, `dotnet-clean-react`,
