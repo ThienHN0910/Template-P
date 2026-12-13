@@ -52,7 +52,7 @@ describe('golden complete base', () => {
     expect(exists(target, '.git')).toBe(true);
 
     const migrations = fs.readdirSync(
-      path.join(target, 'apps/backend/src/Infrastructure/Persistence/Migrations'),
+      path.join(target, 'apps/backend/src/Infrastructure.Migrations.PostgreSQL/Migrations'),
     );
     expect(migrations.some((file) => file.endsWith('_InitialCreate.cs'))).toBe(true);
     expect(migrations).toContain('ApplicationDbContextModelSnapshot.cs');
@@ -139,7 +139,7 @@ describe('golden complete base', () => {
     expect(read(target, 'infra/compose.yaml')).toContain('/data/app.db');
     const snapshot = read(
       target,
-      'apps/backend/src/Infrastructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs',
+      'apps/backend/src/Infrastructure.Migrations.SQLite/Migrations/ApplicationDbContextModelSnapshot.cs',
     );
     expect(snapshot).toContain('HasColumnType("TEXT")');
     expect(snapshot).not.toContain('Npgsql');

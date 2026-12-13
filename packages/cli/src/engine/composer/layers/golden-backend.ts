@@ -252,6 +252,8 @@ public class BCryptPasswordHasher : IPasswordHasher
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
     <ProjectReference Include="..\\Infrastructure\\Infrastructure.csproj" />
+    <ProjectReference Include="..\\Infrastructure.Migrations.PostgreSQL\\Infrastructure.Migrations.PostgreSQL.csproj" />
+    <ProjectReference Include="..\\Infrastructure.Migrations.SQLite\\Infrastructure.Migrations.SQLite.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="${NUGET_VERSIONS['Microsoft.AspNetCore.Authentication.JwtBearer']}" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="${NUGET_VERSIONS['Microsoft.Bcl.Cryptography']}" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="${NUGET_VERSIONS['Microsoft.AspNetCore.OpenApi']}" />
@@ -536,12 +538,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     if (string.Equals(databaseProvider, "SQLite", StringComparison.OrdinalIgnoreCase))
     {
         options.UseSqlite(connectionString, sqlite =>
-            sqlite.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
+            sqlite.MigrationsAssembly("Infrastructure.Migrations.SQLite"));
     }
     else
     {
         options.UseNpgsql(connectionString, npgsql =>
-            npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
+            npgsql.MigrationsAssembly("Infrastructure.Migrations.PostgreSQL"));
     }
 });
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
@@ -852,6 +854,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "API", "src\\API\\API.csproj
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "API.Tests", "tests\\API.Tests\\API.Tests.csproj", "{55555555-5555-5555-5555-555555555555}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure.Migrations.PostgreSQL", "src\\Infrastructure.Migrations.PostgreSQL\\Infrastructure.Migrations.PostgreSQL.csproj", "{66666666-6666-6666-6666-666666666666}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure.Migrations.SQLite", "src\\Infrastructure.Migrations.SQLite\\Infrastructure.Migrations.SQLite.csproj", "{77777777-7777-7777-7777-777777777777}"
+EndProject
 Global
 \tGlobalSection(SolutionConfigurationPlatforms) = preSolution
 \t\tDebug|Any CPU = Debug|Any CPU
@@ -879,6 +885,10 @@ Global
 \t\t{55555555-5555-5555-5555-555555555555}.Release|Any CPU.ActiveCfg = Release|Any CPU
 \t\t{55555555-5555-5555-5555-555555555555}.Release|Any CPU.Build.0 = Release|Any CPU
 \t\t{55555555-5555-5555-5555-555555555555}.Release|Any CPU.Build.0 = Release|Any CPU
+\t\t{66666666-6666-6666-6666-666666666666}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+\t\t{66666666-6666-6666-6666-666666666666}.Debug|Any CPU.Build.0 = Debug|Any CPU
+\t\t{66666666-6666-6666-6666-666666666666}.Release|Any CPU.ActiveCfg = Release|Any CPU
+\t\t{66666666-6666-6666-6666-666666666666}.Release|Any CPU.Build.0 = Release|Any CPU
 \tEndGlobalSection
 EndGlobal
 `;
@@ -950,6 +960,6 @@ EndGlobal
       path: 'apps/backend/global.json',
       content: JSON.stringify({ test: { runner: 'Microsoft.Testing.Platform' } }, null, 2) + '\n',
     },
-    ...getGoldenMigrationOperations(database),
+    ...getGoldenMigrationOperations(),
   ];
 }
