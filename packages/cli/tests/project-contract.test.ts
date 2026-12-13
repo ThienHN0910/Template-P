@@ -7,7 +7,7 @@ import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProject
 import { generateEnvPair } from '../src/scaffolder/env-generator.js';
 import { installDynamicSkills } from '../src/scaffolder/dynamic-skills.js';
 import { createNodeBackendCommand, createRootWorkspaceManifest } from '../src/scaffolder/workspace-manifest.js';
-import { scaffoldProject } from '../src/scaffolder/orchestrator.js';
+import { getTemplatesDir, scaffoldProject } from '../src/scaffolder/orchestrator.js';
 import { shouldUseUpstreamGenerator } from '../src/scaffolder/hybrid-frontend.js';
 import { ProjectConfig } from '../src/types.js';
 
@@ -143,7 +143,7 @@ describe('offline scaffolding', () => {
     projectConfig.offline = true;
     projectConfig.ai = { enabled: false, agents: ['gemini'], packages: ['mattpocock/skills'], mcp: true };
 
-    await installDynamicSkills(projectConfig, path.join(process.cwd(), 'templates'));
+    await installDynamicSkills(projectConfig, getTemplatesDir());
 
     expect(fs.existsSync(path.join(targetDir, '.gemini'))).toBe(false);
     expect(fs.existsSync(path.join(targetDir, 'mcp.json'))).toBe(false);

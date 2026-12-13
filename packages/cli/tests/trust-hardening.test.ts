@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createInstallerCommand,
@@ -9,6 +10,7 @@ import {
 import { inspectEnvironment } from '../src/installer/inspector.js';
 import { installDynamicSkills } from '../src/scaffolder/dynamic-skills.js';
 import { scaffoldHybridFrontend } from '../src/scaffolder/hybrid-frontend.js';
+import { getTemplatesDir } from '../src/scaffolder/orchestrator.js';
 import { ProjectConfig } from '../src/types.js';
 import {
   pinnedNpxSpec,
@@ -75,7 +77,7 @@ describe('pinned upstream packages', () => {
   });
 
   it('has no floating latest tag or shell execution left in CLI source', () => {
-    const srcDir = path.join(process.cwd(), 'src');
+    const srcDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
     for (const file of listSourceFiles(srcDir).filter((f) => f.endsWith('.ts'))) {
       const content = fs.readFileSync(file, 'utf8');
       expect(content, file).not.toContain('@latest');
@@ -107,7 +109,7 @@ describe('pinned upstream packages', () => {
 
     await scaffoldHybridFrontend(
       offlineConfig(targetDir),
-      path.resolve(process.cwd(), '../../templates'),
+      getTemplatesDir(),
       '3000'
     );
 
@@ -117,6 +119,18 @@ describe('pinned upstream packages', () => {
     expect(fs.existsSync(path.join(targetDir, 'apps', 'frontend', 'package.json'))).toBe(true);
   });
 
+  it('fails loudly instead of silently scaffolding without a bundled template', async () => {
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'template-p-missing-template-'));
+    temporaryDirectories.push(targetDir);
+    const emptyTemplatesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'template-p-empty-'));
+    temporaryDirectories.push(emptyTemplatesDir);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(
+      scaffoldHybridFrontend(offlineConfig(targetDir), emptyTemplatesDir, '3000')
+    ).rejects.toThrow('Bundled frontend template not found');
+  });
+
   it('warns loudly when offline mode skips dynamic skill downloads', async () => {
     const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'template-p-offline-skills-'));
     temporaryDirectories.push(targetDir);
@@ -124,7 +138,7 @@ describe('pinned upstream packages', () => {
 
     await installDynamicSkills(
       offlineConfig(targetDir),
-      path.join(process.cwd(), 'templates')
+      getTemplatesDir()
     );
 
     expect(warn).toHaveBeenCalledWith(
