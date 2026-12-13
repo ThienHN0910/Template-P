@@ -55,9 +55,6 @@ export const NUGET_VERSIONS = {
   'MySql.EntityFrameworkCore': '10.0.12',
   'Npgsql.EntityFrameworkCore.PostgreSQL': '10.0.4',
   'SQLitePCLRaw.bundle_e_sqlite3': '3.0.5',
-  // Legacy entries removed with the Swashbuckle startup-crash fix.
-  'Microsoft.OpenApi': '2.13.1',
-  'Swashbuckle.AspNetCore': '7.3.2',
 } as const;
 
 /**

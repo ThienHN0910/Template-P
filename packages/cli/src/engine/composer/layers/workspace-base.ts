@@ -211,9 +211,6 @@ export function getWorkspaceBaseOperations(
       : backendDev,
     ...(hasFrontend ? { 'build:frontend': pmWorkspaceRun('@project/frontend', 'build') } : {}),
     ...(backend === 'node' ? { 'build:backend': pmWorkspaceRun('@project/backend', 'build') } : {}),
-    ...(backend === 'dotnet' && hasFrontend
-      ? { 'api:sync': `dotnet run --project apps/backend/src/API/API.csproj -- --export-openapi && ${pmWorkspaceRun('@project/api-client', 'generate')}` }
-      : {}),
     ...(composeContent !== null
       ? {
           'infra:up': 'docker compose -f infra/compose.yaml up -d',
@@ -309,7 +306,8 @@ export function getWorkspaceBaseOperations(
     operations.push({
       kind: 'createFile',
       path: 'pnpm-workspace.yaml',
-      content: "packages:\n  - 'apps/*'\n  - 'packages/*'\n",
+      content:
+        "packages:\n  - 'apps/*'\n  - 'packages/*'\nallowBuilds:\n  esbuild: true\n  prisma: true\n  '@prisma/engines': true\n",
     });
   }
 

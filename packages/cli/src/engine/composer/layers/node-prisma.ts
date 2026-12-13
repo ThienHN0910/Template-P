@@ -46,6 +46,12 @@ export default prisma;
       kind: 'mergeJson',
       path: 'apps/backend/package.json',
       data: {
+        scripts: {
+          // @prisma/client has no PrismaClient export until generated;
+          // generating in build (and on install) is what makes tsc pass.
+          build: 'prisma generate && tsc',
+          postinstall: 'prisma generate',
+        },
         dependencies: {
           '@prisma/client': NPM_VERSIONS['@prisma/client'],
         },

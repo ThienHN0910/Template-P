@@ -89,7 +89,12 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
 
   // Backend
   if (resolution.resolvedIds.includes('backend/aspnet-core') && resolution.resolvedIds.includes('architecture/clean')) {
-    operations.push(...getDotnetCleanOperations(normalizedConfig.project.name));
+    operations.push(
+      ...getDotnetCleanOperations(
+        normalizedConfig.project.name,
+        normalizedConfigWithDb.database ?? 'postgresql',
+      ),
+    );
   }
 
   // Runnable backend entry (Node/Python presets previously had none)
