@@ -14,7 +14,10 @@
  */
 export const NPM_VERSIONS = {
   '@fastify/cors': '^10.1.0',
-  '@prisma/client': '^7.10.1',
+  // Prisma 7 rejects `url` in schema.prisma (P1012) and requires
+  // prisma.config.ts + driver adapters; the experimental Node preset
+  // pins the last 6.x line until that migration is done deliberately.
+  '@prisma/client': '^6.19.3',
   '@types/cors': '^2.8.19',
   '@types/express': '^5.0.6',
   '@types/node': '^22.20.8',
@@ -35,13 +38,15 @@ export const NPM_VERSIONS = {
   mongodb: '^6.22.0',
   next: '^15.5.29',
   'next-themes': '^0.4.6',
-  nuxt: '^3.21.11',
+  // Nuxt 3 is EOL and carries moderate advisories fixed only in 4.x;
+  // the experimental Nuxt template tracks the 4.x line.
+  nuxt: '^4.7.1',
   // Exact: 31.3.0 is too fresh for pnpm minimumReleaseAge and makes
   // first install mutate pnpm-workspace.yaml.
   jsdom: '31.2.0',
   pinia: '^4.1.0',
   prettier: '^3.10.2',
-  prisma: '^7.10.1',
+  prisma: '^6.19.3',
   react: '^19.3.1',
   'react-router-dom': '^7.18.7',
   'react-dom': '^19.3.1',

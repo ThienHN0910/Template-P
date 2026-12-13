@@ -75,7 +75,7 @@ selection surface, **deprecated** and slated for removal in the next
 major version:
 
 - Backends: .NET 8 templates, Node.js (Fastify/Express), Python FastAPI.
-- Frontends: Vue 3, React, Next.js, Nuxt 3. There is no API-only (`none`)
+- Frontends: Vue 3, React, Next.js, Nuxt 4. There is no API-only (`none`)
   frontend in this flow.
 - Persistence: PostgreSQL (`postgres`), MySQL, SQLite, or none. SQL Server
   and MongoDB are not available in this flow.
@@ -107,7 +107,7 @@ For migration from v2, see the
 | `node-fastify-clean-vue` | Experimental | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
 | `fastapi-modular-react` | Experimental | Python, FastAPI, Modular | React | PostgreSQL |
 | `node-express-clean-next` | Experimental | Node.js, Express, Clean Architecture | Next.js | MongoDB |
-| `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 3 | SQLite |
+| `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 4 | SQLite |
 
 **Golden** presets are the maintainer's own stack and are verified end to
 end in CI (scaffold, install, lint, format check, frontend tests, backend

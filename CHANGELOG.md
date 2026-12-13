@@ -5,6 +5,22 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### CI fixes
+
+- Generated `.mcp.json` is now emitted in the generated project's
+  Prettier style, so the root `format:check` gate passes on a fresh
+  golden scaffold.
+- Legacy React/Vue templates ship `src/vite-env.d.ts` (TypeScript 7
+  rejects CSS side-effect imports without it), and the Vue template
+  pins TypeScript 6.x because vue-tsc does not support the TypeScript
+  7 API yet.
+- The experimental Nuxt template tracks Nuxt 4.x (Nuxt 3 is EOL with
+  moderate advisories fixed only in 4.x) with the Nuxt 4 `app/`
+  directory layout. The experimental Node preset pins Prisma 6.x:
+  Prisma 7 rejects `url` in `schema.prisma` (P1012) and requires
+  `prisma.config.ts` plus driver adapters, which is a deliberate
+  migration still to do.
+
 ### AI-native context (Phase 3: C)
 
 - New `--ai-context [dir]` command: drops a curated AI-context bundle

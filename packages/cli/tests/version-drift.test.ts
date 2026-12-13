@@ -39,7 +39,12 @@ describe('version drift guard', () => {
       const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
       for (const section of ['dependencies', 'devDependencies']) {
         for (const [name, declared] of Object.entries<string>(manifest[section] ?? {})) {
-          const canonical = (NPM_VERSIONS as Record<string, string>)[name];
+          // vue-tsc does not support the TypeScript 7 API yet, so the
+          // Vue template pins the 6.x line like the golden frontends.
+          const canonical =
+            name === 'typescript' && file.includes('frontend/vue3-vite')
+              ? NPM_VERSIONS['typescript-6']
+              : (NPM_VERSIONS as Record<string, string>)[name];
           if (canonical && declared !== canonical) {
             mismatches.push(
               `${path.relative(templatesDir, file)}: ${name} is ${declared}, versions.ts says ${canonical}`,

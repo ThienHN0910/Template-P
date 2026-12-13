@@ -156,6 +156,14 @@ describe('--ai-context bundle', () => {
     );
     expect(mcp!.content).toContain('${DATABASE_URL}');
     expect(mcp!.content).not.toMatch(/postgres(ql)?:\/\/[^$]/);
+    // Prettier-default JSON style: short args arrays stay on one line so
+    // the generated project's root format:check passes on fresh scaffold.
+    expect(mcp!.content).toContain(
+      `"args": ["-y", "@modelcontextprotocol/server-filesystem@${MCP_SERVER_VERSIONS['@modelcontextprotocol/server-filesystem']}", "./"],`,
+    );
+    expect(mcp!.content).toContain(
+      `"args": ["-y", "chrome-devtools-mcp@${MCP_SERVER_VERSIONS['chrome-devtools-mcp']}"],`,
+    );
   });
 
   it('detects a golden Template-P project from template-p.config.json', async () => {

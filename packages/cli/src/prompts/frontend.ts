@@ -14,7 +14,7 @@ export async function promptFrontend(): Promise<FrontendResult> {
       { value: 'vue3', label: 'Vue 3', hint: 'Vite + Official Ecosystem (TypeScript, Router, Pinia, ESLint...)' },
       { value: 'react', label: 'React', hint: 'Vite + React 18/19 (TypeScript, Router, Zustand, ESLint...)' },
       { value: 'nextjs', label: 'Next.js', hint: 'Official App Router with Tailwind & next-themes' },
-      { value: 'nuxt3', label: 'Nuxt 3', hint: 'Vue 3 Fullstack SSR Framework' },
+      { value: 'nuxt3', label: 'Nuxt 4', hint: 'Vue 3 Fullstack SSR Framework' },
     ],
     initialValue: 'vue3',
   });

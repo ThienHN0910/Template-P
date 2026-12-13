@@ -247,36 +247,34 @@ function buildCopilotInstructions(stack: AiContextStack): string {
 }
 
 function buildMcpJson(stack: AiContextStack): string {
-  const mcpServers: Record<string, unknown> = {
-    filesystem: {
-      command: 'npx',
-      args: [
-        '-y',
-        `@modelcontextprotocol/server-filesystem@${MCP_SERVER_VERSIONS['@modelcontextprotocol/server-filesystem']}`,
-        './',
-      ],
-      description: 'Workspace filesystem access scoped to this project',
-    },
-    'chrome-devtools': {
-      command: 'npx',
-      args: ['-y', `chrome-devtools-mcp@${MCP_SERVER_VERSIONS['chrome-devtools-mcp']}`],
-      description: 'Browser inspection: console, network, DOM (frontend debugging)',
-    },
-  };
+  // Hand-formatted to the generated project's Prettier style
+  // (printWidth 100): JSON.stringify expands every args array, which
+  // fails the generated project's root `format:check` gate on a fresh
+  // scaffold. All args arrays fit on one line at that width.
+  // Connection string comes from the environment (${DATABASE_URL}),
+  // never a literal credential committed to the repo.
+  const servers = [
+    '    "filesystem": {',
+    '      "command": "npx",',
+    `      "args": ["-y", "@modelcontextprotocol/server-filesystem@${MCP_SERVER_VERSIONS['@modelcontextprotocol/server-filesystem']}", "./"],`,
+    '      "description": "Workspace filesystem access scoped to this project"',
+    '    },',
+    '    "chrome-devtools": {',
+    '      "command": "npx",',
+    `      "args": ["-y", "chrome-devtools-mcp@${MCP_SERVER_VERSIONS['chrome-devtools-mcp']}"],`,
+    '      "description": "Browser inspection: console, network, DOM (frontend debugging)"',
+    stack.database === 'postgresql' ? '    },' : '    }',
+  ];
   if (stack.database === 'postgresql') {
-    mcpServers.postgres = {
-      command: 'npx',
-      args: [
-        '-y',
-        `@modelcontextprotocol/server-postgres@${MCP_SERVER_VERSIONS['@modelcontextprotocol/server-postgres']}`,
-        // Connection string comes from the environment, never a literal
-        // credential committed to the repo.
-        '${DATABASE_URL}',
-      ],
-      description: 'PostgreSQL schema/query inspection; set DATABASE_URL in your shell',
-    };
+    servers.push(
+      '    "postgres": {',
+      '      "command": "npx",',
+      `      "args": ["-y", "@modelcontextprotocol/server-postgres@${MCP_SERVER_VERSIONS['@modelcontextprotocol/server-postgres']}", "\${DATABASE_URL}"],`,
+      '      "description": "PostgreSQL schema/query inspection; set DATABASE_URL in your shell"',
+      '    }',
+    );
   }
-  return JSON.stringify({ mcpServers }, null, 2) + '\n';
+  return lines('{', '  "mcpServers": {', ...servers, '  }', '}');
 }
 
 interface SkillDef {

@@ -66,6 +66,6 @@ onMounted(async () => {
   return [
     { kind: 'createFile', path: 'apps/frontend/package.json', content: JSON.stringify(pkgJson, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/frontend/nuxt.config.ts', content: nuxtConfig },
-    { kind: 'createFile', path: 'apps/frontend/app.vue', content: appVue },
+    { kind: 'createFile', path: 'apps/frontend/app/app.vue', content: appVue },
   ];
 }
