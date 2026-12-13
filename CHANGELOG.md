@@ -5,6 +5,18 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Changed
+
+- Repository and npm package READMEs were rewritten as standard
+  open-source front pages: badges, feature list, preset table, usage
+  examples, generated-project structure, requirements, and contributor
+  sections. The npm README no longer overclaims v3 options (such as SQL
+  Server or API-only mode) as generally available; both READMEs state the
+  same v2/v3 surface split as the rest of the documentation.
+  `CONTRIBUTING.md` gained full verification commands and preset/capability
+  guidance, `SECURITY.md` a supported-versions table, and
+  `CODE_OF_CONDUCT.md` an enforcement contact.
+
 ### Security
 
 - Upstream generators and skill tooling are now invoked through `npx` at
@@ -46,8 +58,6 @@ semantic versioning for the published CLI.
   of silently planning the default preset, and errors clearly for
   combinations with no faithful v3 mapping or for `--preset` combined with
   selection flags. A bare `--dry-run` still plans `dotnet-clean-react`.
-
-### Changed
 
 - Documentation now states one consistent version story for CLI 3.0.0: the
   v3 preset/dry-run capability engine (six built-in presets) is shipped as a

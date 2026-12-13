@@ -1,73 +1,120 @@
 # Template-P
 
-[![Case Study](https://img.shields.io/badge/Case_Study-Template--P-007ACC?style=flat-square&logo=vercel)](https://thienhn.io.vn/projects/template-p-composable-cli-scaffolder-engine)
-[![Blog](https://img.shields.io/badge/Blog-Building_Template--P-orange?style=flat-square)](https://thienhn.io.vn/blog/building-template-p-scaffolding-monorepos-with-npx)
-[![Author](https://img.shields.io/badge/Author-ThienHN-4FC08D?style=flat-square)](https://thienhn.io.vn/)
+**Scaffold a full-stack monorepo in one command — .NET, Node.js, or FastAPI backends with React, Vue, Next.js, or Nuxt frontends.**
 
-Template-P is the source repository for `@thienhn/create-template`, an interactive CLI and capability engine that scaffolds full-stack monorepos from verified blueprints and modular adapters. Developed and maintained by [ThienHN](https://thienhn.io.vn/).
+[![npm version](https://img.shields.io/npm/v/%40thienhn%2Fcreate-template?style=flat-square&logo=npm)](https://www.npmjs.com/package/@thienhn/create-template)
+[![CI](https://img.shields.io/github/actions/workflow/status/ThienHN0910/Template-P/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/ThienHN0910/Template-P/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.13-brightgreen?style=flat-square&logo=node.js)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![Case Study](https://img.shields.io/badge/Case_Study-Template--P-007ACC?style=flat-square)](https://thienhn.io.vn/projects/template-p-composable-cli-scaffolder-engine)
+
+Template-P is the source repository for
+[`@thienhn/create-template`](https://www.npmjs.com/package/@thienhn/create-template),
+an interactive CLI that generates full-stack monorepos from bundled
+blueprints, with optional AI-agent skills and MCP configuration. It is
+developed and maintained by [ThienHN0910](https://github.com/ThienHN0910).
+
+> This repository is the CLI engine itself, not a project template. Use the
+> npm CLI below to generate a project; do not copy this repo through
+> GitHub's **Use this template** button.
 
 ## Quick start
 
-Template-P requires Node.js 22.13 or later (Node.js 24 recommended).
+Requires **Node.js 22.13 or later** (Node.js 24 recommended).
 
 ```bash
 npx @thienhn/create-template my-app
+cd my-app
 ```
 
-Run the command without a project name to choose the name interactively. The npm CLI is the primary installation path; this engine repository is not a project to copy through GitHub's **Use this template** button.
+Run it without a project name to choose everything interactively:
 
-## What CLI 3.0.0 offers
+```bash
+npx @thienhn/create-template
+```
+
+## Features
+
+- **Three backend stacks** — ASP.NET Core (.NET), Node.js (Fastify/Express),
+  and Python FastAPI, with Clean Architecture / DDD, MVC, modular, or blank
+  layouts where supported.
+- **Four frontends** — Vue 3, React, Next.js, and Nuxt 3, with theme and
+  i18n options in the default flow.
+- **Six ready-made presets** that generate a runnable monorepo (backend,
+  frontend, workspace, environment files, and dev scripts) in one flag.
+- **Dry-run planning** — preview exactly what would be generated before any
+  file is written.
+- **Offline mode** — `--offline --no-ai` scaffolds entirely from bundled
+  blueprints, with no upstream-generator or dynamic-skill downloads.
+- **Pinned upstream tooling** — when the network is used, generators are
+  invoked at exact pinned versions, never a floating `latest` tag, and any
+  fallback to a bundled template is reported, not silent.
+- **Optional AI tooling** — agent skills and MCP configuration can be added
+  to the generated project.
+- **No telemetry** is added to generated projects.
+
+## Two surfaces in CLI 3.0.0
 
 CLI 3.0.0 ships two surfaces. They are not interchangeable, so check which
 one a command uses before relying on an option:
 
-**Default flow (interactive, or non-interactive with `--yes`)** — the v2
+**Default flow** (interactive, or non-interactive with `--yes`) — the v2
 selection surface:
 
-- Backends: .NET 8 templates, Node.js (Fastify/Express), and Python FastAPI.
-- Frontends: Vue 3, React, Next.js, and Nuxt 3. There is no API-only
-  (`none`) frontend in this flow.
+- Backends: .NET 8 templates, Node.js (Fastify/Express), Python FastAPI.
+- Frontends: Vue 3, React, Next.js, Nuxt 3. There is no API-only (`none`)
+  frontend in this flow.
 - Persistence: PostgreSQL (`postgres`), MySQL, SQLite, or none. SQL Server
   and MongoDB are not available in this flow.
 - Architectures: `webapi-ddd`, `webapi-mvc`, `express-ddd`,
   `fastify-clean`, `modular`, or `blank`, depending on the backend.
 - Package managers: pnpm, npm, and Bun.
 
-**v3 preset and dry-run engine (`--preset`, `--dry-run`)** — the capability
+**Preset and dry-run engine** (`--preset`, `--dry-run`) — the v3 capability
 engine shipped in 3.0.0. Only the six built-in presets below are available
-through this surface, including the database and frontend options those
-presets actually use (for example .NET 10 generated backends, MongoDB in
-`node-express-clean-next`, and API-only `none` in `dotnet-clean-api`). Presets cannot be combined with
-`--backend`, `--arch`, `--frontend`, or `--database` selection flags.
-`--dry-run` with selection flags plans the equivalent v3 stack where a
-faithful mapping exists and errors clearly where it does not; a bare
-`--dry-run` plans the `dotnet-clean-react` preset.
+through this surface, including the options those presets actually use
+(for example .NET 10 generated backends, MongoDB in
+`node-express-clean-next`, and API-only `none` in `dotnet-clean-api`).
+Presets cannot be combined with `--backend`, `--arch`, `--frontend`, or
+`--database` selection flags. `--dry-run` with selection flags plans the
+equivalent v3 stack where a faithful mapping exists and errors clearly
+where it does not; a bare `--dry-run` plans the `dotnet-clean-react`
+preset.
 
-### Built-in Presets
+For migration from v2, see the
+[v2 to v3 migration guide](docs/guides/v2-to-v3-migration.md).
 
-- `dotnet-clean-react`: .NET 10 Clean Architecture with PostgreSQL and React
-- `node-fastify-clean-vue`: Node.js Fastify Clean Architecture with PostgreSQL and Vue 3
-- `fastapi-modular-react`: Python FastAPI Modular Architecture with PostgreSQL and React
-- `dotnet-clean-api`: .NET 10 Clean Architecture, API-only (no frontend)
-- `node-express-clean-next`: Node.js Express Clean Architecture with MongoDB and Next.js
-- `fastapi-modular-nuxt`: Python FastAPI Modular Architecture with SQLite and Nuxt 3
+## Presets
+
+| Preset | Backend | Frontend | Database |
+| --- | --- | --- | --- |
+| `dotnet-clean-react` | .NET 10, Clean Architecture | React | PostgreSQL |
+| `node-fastify-clean-vue` | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
+| `fastapi-modular-react` | Python, FastAPI, Modular | React | PostgreSQL |
+| `dotnet-clean-api` | .NET 10, Clean Architecture | None (API only) | PostgreSQL |
+| `node-express-clean-next` | Node.js, Express, Clean Architecture | Next.js | MongoDB |
+| `fastapi-modular-nuxt` | Python, FastAPI, Modular | Nuxt 3 | SQLite |
 
 ```bash
+# Generate from a preset
 npx @thienhn/create-template my-app --preset node-fastify-clean-vue
+
+# Preview the plan without writing files
 npx @thienhn/create-template my-app --dry-run --preset node-fastify-clean-vue
 ```
 
-For migration from v2, see the [v2 to v3 migration guide](docs/guides/v2-to-v3-migration.md).
+## Usage
 
-## Interactive usage
+### Interactive
 
 ```bash
 npx @thienhn/create-template
 ```
 
-The interactive flow asks for a project name, package manager, backend runtime, architecture, database, frontend framework, and optional AI tooling.
+The flow asks for a project name, package manager, backend runtime,
+architecture, database, frontend framework, and optional AI tooling.
 
-## Non-interactive usage
+### Non-interactive
 
 ```bash
 npx @thienhn/create-template my-app \
@@ -79,55 +126,116 @@ npx @thienhn/create-template my-app \
   --yes
 ```
 
-See the [command reference](docs/reference/commands.md) and [automation guide](docs/getting-started/automation.md) for every option and default.
+### Dry run with selection flags
 
-## Trust and network boundaries
+```bash
+npx @thienhn/create-template my-app --dry-run \
+  --backend node --arch fastify-clean --frontend vue3 --database postgres
+```
 
-Use `--offline --no-ai` to use bundled blueprints while avoiding upstream-generator and dynamic-skill downloads:
+### Offline, without AI tooling
 
 ```bash
 npx @thienhn/create-template my-app --offline --no-ai --yes
 ```
 
-Remote integrations and dynamic skills are optional. Template-P does not add telemetry to generated projects.
+See the [command reference](docs/reference/commands.md) and the
+[automation guide](docs/getting-started/automation.md) for every option
+and default.
+
+## Generated project structure
+
+A preset-generated monorepo looks roughly like this (exact contents depend
+on the chosen stack; API-only presets omit `apps/frontend`):
+
+```text
+my-app/
+├── apps/
+│   ├── backend/        # API server (ASP.NET Core, Fastify/Express, or FastAPI)
+│   └── frontend/       # React, Vue, Next.js, or Nuxt app
+├── .env.example        # Database and runtime settings to copy to .env
+├── package.json        # Root scripts: dev, dev:backend, dev:frontend
+└── pnpm-workspace.yaml # Workspace definition (pnpm presets)
+```
+
+The generated README in each project lists its install, environment,
+database, and dev-server steps. Generated backends ship with working
+`/api/health` and sample product endpoints so the frontend and API can be
+verified end to end before you replace the sample code with your own.
+
+## Requirements
+
+- **Node.js 22.13 or later** to run the CLI (Node.js 24 recommended).
+- The runtime for your chosen backend: the .NET SDK for .NET projects,
+  Node.js for Node projects, or Python 3 for FastAPI projects. The CLI
+  checks for missing runtimes and offers installation guidance.
+- A package manager: pnpm, npm, or Bun.
+
+## Trust and network boundaries
+
+Use `--offline --no-ai` to scaffold from bundled blueprints while avoiding
+upstream-generator and dynamic-skill downloads. Remote integrations and
+dynamic skills are optional, and Template-P adds no telemetry to generated
+projects.
 
 When the network is used, upstream generators and skill tooling are invoked
 through `npx` at exact pinned versions, never a floating `latest` tag:
 `create-vue@3.20261210.1`, `create-next-app@16.5.1`, and `skills@1.10.1`.
-The pins live in `packages/cli/src/upstream.ts`; to update one, verify the new
-version with `npm view <package> version`, scaffold a project with it, run the
-test suite, and bump the pin in the same change. If an upstream generator
-fails, or is skipped in offline mode, the CLI prints a warning naming the
-generator and the bundled template or skills used instead, rather than
-falling back silently.
+The pins live in `packages/cli/src/upstream.ts`; to update one, verify the
+new version with `npm view <package> version`, scaffold a project with it,
+run the test suite, and bump the pin in the same change. If an upstream
+generator fails, or is skipped in offline mode, the CLI prints a warning
+naming the generator and the bundled template or skills used instead,
+rather than falling back silently.
 
 Auto-installing a missing runtime is opt-in at a prompt and runs only
-allowlisted system package-manager commands (`winget install`, `brew install`,
-`sudo apt update`/`install`) as an executable plus argument array, without a
-shell. Declining, or a failed install, falls back to manual download
-instructions.
+allowlisted system package-manager commands (`winget install`,
+`brew install`, `sudo apt update`/`install`) as an executable plus
+argument array, without a shell. Declining, or a failed install, falls
+back to manual download instructions.
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md), then consult the installation, command, compatibility, and migration guides.
-
-## Contributing and security
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report vulnerabilities according to [SECURITY.md](SECURITY.md), not through public issues. Community support options are in [SUPPORT.md](SUPPORT.md).
-
-## v3 architecture
+- [Documentation index](docs/README.md)
+- [Installation](docs/getting-started/installation.md)
+- [Automation](docs/getting-started/automation.md)
+- [Command reference](docs/reference/commands.md)
+- [Compatibility contract](docs/reference/compatibility.md)
+- [v2 to v3 migration guide](docs/guides/v2-to-v3-migration.md)
+- [Changelog](CHANGELOG.md)
 
 The shipped v3 preset/dry-run capability engine follows the
 [design specification](docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md).
 Parts of that specification beyond the preset/dry-run surface (such as
 lifecycle commands) remain planned work, not shipped behavior.
 
-## 🌐 Case Study & Technical Blog
+## Contributing
 
-- 📌 **Project Case Study**: [Template-P Composable CLI Scaffolder Engine](https://thienhn.io.vn/projects/template-p-composable-cli-scaffolder-engine)
-- 📖 **Deep-Dive Engineering Post**: [Building Template-P: Scaffolding Monorepos with NPX](https://thienhn.io.vn/blog/building-template-p-scaffolding-monorepos-with-npx)
-- 👨‍💻 **Author Portfolio**: [ThienHN (thienhn0910.vercel.app)](https://thienhn.io.vn/)
-- 🚀 **Explore More Projects**: [Portfolio Projects Showcase](https://thienhn.io.vn/projects)
+Bug fixes, documentation improvements, blueprint proposals, and focused
+feature work are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md)
+before opening a pull request, and follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+- **Questions and ideas:** [GitHub Discussions](https://github.com/ThienHN0910/Template-P/discussions)
+- **Bugs:** open an issue with the bug-report template
+- **Security vulnerabilities:** follow [SECURITY.md](SECURITY.md); do not
+  report them in public issues
+- **Support:** see [SUPPORT.md](SUPPORT.md)
+
+## Contributors
+
+Template-P is maintained by
+[@ThienHN0910](https://github.com/ThienHN0910). Contributions from the
+community are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get
+started.
+
+[![Contributors](https://contrib.rocks/image?repo=ThienHN0910/Template-P)](https://github.com/ThienHN0910/Template-P/graphs/contributors)
+
+## Case study and blog
+
+- [Project case study](https://thienhn.io.vn/projects/template-p-composable-cli-scaffolder-engine)
+- [Deep-dive engineering post](https://thienhn.io.vn/blog/building-template-p-scaffolding-monorepos-with-npx)
+- [Author portfolio](https://thienhn.io.vn/)
 
 ## License
 

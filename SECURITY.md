@@ -2,6 +2,12 @@
 
 ## Supported versions
 
+| Version | Supported |
+| --- | --- |
+| 3.x (latest release) | Yes |
+| `main` branch | Yes |
+| 2.x and earlier | No |
+
 Security fixes are made on the latest release and the `main` branch. Generated projects should upgrade to the newest compatible CLI release before reporting a template defect.
 
 ## Reporting a vulnerability
