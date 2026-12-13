@@ -14,6 +14,7 @@ export const FIRST_PARTY_CONTENT_POLICY = {
   ],
   vietnameseLocaleFiles: [
     'packages/cli/src/scaffolder/locales/vue.ts',
+    'packages/cli/src/engine/composer/layers/golden-frontend/i18n-locale.ts',
     'templates/frontend/vue3-vite/src/i18n.ts',
   ],
 };

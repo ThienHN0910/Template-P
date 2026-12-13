@@ -4,9 +4,9 @@
 
 **Blocked by:** 02: Golden Backend DDD ports, RBAC, refresh tokens, and Products CRUD
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `@project/api-client` exposes typed auth, refresh, RBAC, products CRUD/pagination, and storage upload endpoints with automatic refresh retry.
-- [ ] Both Vue 3 and React golden frontends ship Login, Register, Dashboard (Products CRUD + search + pagination + image upload), Admin RBAC, and Profile views behind route guards.
-- [ ] Both frontends support Dark/Light theme persistence, `en`/`vi` i18n switching, and toast/error state handling.
-- [ ] Generated frontend Vitest suites, ESLint, Prettier, and TypeScript builds pass cleanly.
+- [x] `@project/api-client` exposes typed auth, refresh, RBAC, products CRUD/pagination, and storage upload endpoints with automatic refresh retry.
+- [x] Both Vue 3 and React golden frontends ship Login, Register, Dashboard (Products CRUD + search + pagination + image upload), Admin RBAC, and Profile views behind route guards.
+- [x] Both frontends support Dark/Light theme persistence, `en`/`vi` i18n switching, and toast/error state handling.
+- [x] Generated frontend Vitest suites, ESLint, Prettier, and TypeScript builds pass cleanly.
