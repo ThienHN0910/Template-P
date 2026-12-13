@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
 export function getDotnetMongoDbOperations(): FileOperation[] {
   const infraCsproj = `<Project Sdk="Microsoft.NET.Sdk">
@@ -10,7 +11,7 @@ export function getDotnetMongoDbOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="MongoDB.Driver" Version="3.2.1" />
+    <PackageReference Include="MongoDB.Driver" Version="${NUGET_VERSIONS['MongoDB.Driver']}" />
   </ItemGroup>
 </Project>
 `;

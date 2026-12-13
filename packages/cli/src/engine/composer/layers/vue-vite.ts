@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getVueViteOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
@@ -13,12 +14,12 @@ export function getVueViteOperations(packageManager = 'pnpm'): FileOperation[] {
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      vue: '^3.5.47',
+      vue: NPM_VERSIONS.vue,
     },
     devDependencies: {
-      '@vitejs/plugin-vue': '^5.2.4',
-      typescript: '^7.0.2',
-      vite: '^6.4.6',
+      '@vitejs/plugin-vue': NPM_VERSIONS['@vitejs/plugin-vue'],
+      typescript: NPM_VERSIONS.typescript,
+      vite: NPM_VERSIONS.vite,
     },
   };
 
@@ -85,9 +86,27 @@ onMounted(async () => {
 </template>
 `;
 
+
+  const tsconfig = {
+    compilerOptions: {
+      target: 'ES2022',
+      module: 'ESNext',
+      moduleResolution: 'bundler',
+      strict: true,
+      esModuleInterop: true,
+      skipLibCheck: true,
+      forceConsistentCasingInFileNames: true,
+      isolatedModules: true,
+      noEmit: true,
+      types: ['vite/client'],
+    },
+    include: ['src', 'vite.config.ts'],
+  };
+
   return [
     { kind: 'createFile', path: 'apps/frontend/package.json', content: JSON.stringify(pkgJson, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/frontend/vite.config.ts', content: viteConfig },
+    { kind: 'createFile', path: 'apps/frontend/tsconfig.json', content: JSON.stringify(tsconfig, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/frontend/index.html', content: indexHtml },
     { kind: 'createFile', path: 'apps/frontend/src/main.ts', content: mainTs },
     { kind: 'createFile', path: 'apps/frontend/src/App.vue', content: appVue },

@@ -1,4 +1,5 @@
 import { PackageManager, ProjectConfig } from '../types.js';
+import { NPM_VERSIONS } from '../versions.js';
 
 function runPackageScript(packageManager: PackageManager, directory: string, script: string): string {
   return `cd ${directory} && ${packageManager} run ${script}`;
@@ -31,7 +32,7 @@ export function createRootWorkspaceManifest(
         : frontendBuildCommand,
     },
     devDependencies: {
-      concurrently: '^9.2.5',
+      concurrently: NPM_VERSIONS.concurrently,
     },
   };
 }

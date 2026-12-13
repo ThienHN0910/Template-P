@@ -1,6 +1,7 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
-export function getDotnetCleanOperations(projectName: string): FileOperation[] {
+export function getDotnetCleanOperations(projectName: string, database = 'postgresql'): FileOperation[] {
   const domainCsproj = `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -66,9 +67,7 @@ public interface IApplicationDbContext
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
     <ProjectReference Include="..\\Infrastructure\\Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.2" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="${NUGET_VERSIONS['Microsoft.AspNetCore.OpenApi']}" />
   </ItemGroup>
 </Project>
 `;
@@ -127,26 +126,99 @@ public class ProductsController : ControllerBase
 }
 `;
 
+  const efProviders: Record<string, { use: string; defaultConnection: string }> = {
+    postgresql: {
+      use: 'UseNpgsql(connectionString)',
+      defaultConnection:
+        'Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=<db_password>',
+    },
+    mysql: {
+      use: 'UseMySQL(connectionString)',
+      defaultConnection: 'Server=localhost;Port=3306;Database=appdb;User=root;Password=<db_password>;',
+    },
+    sqlserver: {
+      use: 'UseSqlServer(connectionString)',
+      defaultConnection:
+        'Server=localhost,1433;Database=appdb;User Id=sa;Password=<db_password>;TrustServerCertificate=True;',
+    },
+    sqlite: { use: 'UseSqlite(connectionString)', defaultConnection: 'Data Source=app.db' },
+  };
+  const ef = efProviders[database];
+  const persistenceRegistration = ef
+    ? `var configuredConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = string.IsNullOrWhiteSpace(configuredConnection)
+    ? Environment.GetEnvironmentVariable("CONNECTION_STRING") ?? "${ef.defaultConnection}"
+    : configuredConnection;
+
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.${ef.use});
+builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());`
+    : database === 'mongodb'
+      ? `var configuredMongo = builder.Configuration.GetConnectionString("DefaultConnection");
+var mongoUri = string.IsNullOrWhiteSpace(configuredMongo)
+    ? Environment.GetEnvironmentVariable("MONGODB_URI") ?? "mongodb://localhost:27017/appdb"
+    : configuredMongo;
+
+builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoUri));
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IMongoClient>().GetDatabase(new MongoUrl(mongoUri).DatabaseName ?? "appdb"));
+builder.Services.AddScoped<IApplicationDbContext, ApplicationDbContext>();`
+      : 'builder.Services.AddScoped<IApplicationDbContext, ApplicationDbContext>();';
+  const efUsings = ef ? 'using Microsoft.EntityFrameworkCore;\n' : '';
+  const mongoUsings = database === 'mongodb' ? 'using MongoDB.Driver;\n' : '';
+  const migrateBlock = ef
+    ? `
+if (args.Contains("--migrate") || args.Contains("--seed"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    // Phase 1: EnsureCreated so the base runs before EF migrations exist.
+    // Switch to Database.MigrateAsync() once the first migration is added.
+    await db.Database.EnsureCreatedAsync();
+    if (args.Contains("--seed") && !await db.Products.AnyAsync())
+    {
+        db.Products.Add(new Domain.Entities.Product
+        {
+            Name = "Sample Product",
+            Description = "Seeded by Template-P",
+            Price = 149.99m,
+        });
+        await db.SaveChangesAsync();
+    }
+    return;
+}
+`
+    : '';
+
   const programCs = `using Application.Common.Interfaces;
 using Infrastructure.Persistence;
-
+${efUsings}${mongoUsings}
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-builder.Services.AddScoped<IApplicationDbContext, ApplicationDbContext>();
+builder.Services.AddOpenApi();
+builder.Services.AddCors(options =>
+{
+    var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+        ?? new[] { "http://localhost:3000", "http://localhost:5173" };
+    options.AddPolicy("Frontend", policy =>
+        policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod());
+});
+${persistenceRegistration}
 
 var app = builder.Build();
-
+${migrateBlock}
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+app.UseCors("Frontend");
 app.UseAuthorization();
+app.MapGet("/api/health", () => Results.Ok(new
+{
+    status = "Healthy",
+    timestamp = DateTime.UtcNow,
+}));
 app.MapControllers();
 
 app.Run();
@@ -200,5 +272,58 @@ EndGlobal
     { kind: 'createFile', path: 'apps/backend/src/API/API.csproj', content: apiCsproj },
     { kind: 'createFile', path: 'apps/backend/src/API/Controllers/ProductsController.cs', content: productsController },
     { kind: 'createFile', path: 'apps/backend/src/API/Program.cs', content: programCs },
+    {
+      kind: 'createFile',
+      path: 'apps/backend/src/API/appsettings.json',
+      content:
+        JSON.stringify(
+          {
+            Logging: { LogLevel: { Default: 'Information', 'Microsoft.AspNetCore': 'Warning' } },
+            AllowedHosts: '*',
+            ConnectionStrings: { DefaultConnection: '' },
+            Cors: { AllowedOrigins: ['http://localhost:3000', 'http://localhost:5173'] },
+          },
+          null,
+          2,
+        ) + '\n',
+    },
+    {
+      kind: 'createFile',
+      path: 'apps/backend/src/API/appsettings.Development.json',
+      content:
+        JSON.stringify(
+          {
+            Logging: { LogLevel: { Default: 'Debug', 'Microsoft.AspNetCore': 'Information' } },
+            ConnectionStrings: {
+              DefaultConnection: ef
+                ? ef.defaultConnection
+                : database === 'mongodb'
+                  ? 'mongodb://localhost:27017/appdb'
+                  : '',
+            },
+          },
+          null,
+          2,
+        ) + '\n',
+    },
+    {
+      kind: 'createFile',
+      path: 'apps/backend/src/API/Properties/launchSettings.json',
+      content:
+        JSON.stringify(
+          {
+            $schema: 'https://json.schemastore.org/launchsettings.json',
+            profiles: {
+              http: {
+                commandName: 'Project',
+                applicationUrl: 'http://localhost:5000',
+                environmentVariables: { ASPNETCORE_ENVIRONMENT: 'Development' },
+              },
+            },
+          },
+          null,
+          2,
+        ) + '\n',
+    },
   ];
 }

@@ -5,13 +5,105 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### CI fixes
+
+- Generated `.mcp.json` is now emitted in the generated project's
+  Prettier style, so the root `format:check` gate passes on a fresh
+  golden scaffold.
+- Legacy React/Vue templates ship `src/vite-env.d.ts` (TypeScript 7
+  rejects CSS side-effect imports without it), and the Vue template
+  pins TypeScript 6.x because vue-tsc does not support the TypeScript
+  7 API yet.
+- The experimental Nuxt template tracks Nuxt 4.x (Nuxt 3 is EOL with
+  moderate advisories fixed only in 4.x) with the Nuxt 4 `app/`
+  directory layout. The experimental Node preset pins Prisma 6.x:
+  Prisma 7 rejects `url` in `schema.prisma` (P1012) and requires
+  `prisma.config.ts` plus driver adapters, which is a deliberate
+  migration still to do.
+
+### AI-native context (Phase 3: C)
+
+- New `--ai-context [dir]` command: drops a curated AI-context bundle
+  into an existing project without scaffolding an app — tailored
+  `AGENTS.md`/`CLAUDE.md`, Cursor rules, Copilot instructions, six
+  task skills under `.agents/skills/`, and `.mcp.json` with MCP
+  servers pinned to exact versions (database URL from the
+  `DATABASE_URL` environment variable, never a committed credential).
+  Stack is detected from `template-p.config.json`/`package.json`.
+  Existing files are never overwritten unless `--force` is given;
+  skipped files are reported; `--dry-run` previews; symlinked
+  targets/destinations are refused.
+- Golden presets now ship the same bundle by default (previously only
+  basic `AGENTS.md`/`CLAUDE.md`); `--no-ai` omits it. The bundle
+  replaces fetching dozens of third-party skills with six curated
+  playbooks for the work the generated stack actually does.
+- `--dry-run` file lists are now exact: the planner and the scaffolder
+  share one composer pass (`collectScaffoldOperations`), so the plan
+  lists precisely what a real scaffold would write instead of a
+  hard-coded 4-5 file approximation.
+
+### Golden complete base (Phase 2: B)
+
+- Golden .NET presets (`dotnet-clean-vue`, `dotnet-clean-react`,
+  `dotnet-clean-api`) now generate a complete base instead of a minimal
+  slice: EF Core DbContext with repository/unit-of-work boundaries,
+  shipped initial migrations for PostgreSQL and SQLite, `--migrate` /
+  `--seed` / `--migrate-and-run` commands, optional seed admin from
+  environment variables (no default admin password), and JWT
+  register/login/me with BCrypt password hashing and protected product
+  creation. CORS origins, database provider/connection string, and JWT
+  settings are environment-driven; the API fails fast without a
+  32+ character `JWT_KEY`.
+- Golden Vue/React frontends ship router + route guards, login/register/
+  dashboard pages with form validation, token storage, an authenticated
+  API client, loading/error/empty states, strict TypeScript (6.x line for
+  vue-tsc/typescript-eslint compatibility), ESLint, Prettier, and Vitest
+  tests. Generated projects include backend xUnit integration tests
+  (auth flow on SQLite), a GitHub Actions CI workflow, `.editorconfig`,
+  app Dockerfiles, full-stack Docker Compose with a migrate init
+  service, honest `.env.example`/README quickstart, basic
+  `AGENTS.md`/`CLAUDE.md`, and `git init`.
+- Scaffold-matrix CI now verifies the golden base end to end: install,
+  frontend lint/format/tests/build, backend build/tests, EF migration +
+  seed, and register/login/me/protected-product against SQLite.
+  Experimental Node/FastAPI presets are unchanged and remain frozen.
+
+### Golden-path narrowing (Phase 1: D-lite + A foundations)
+
+- New golden preset `dotnet-clean-vue`; golden presets are
+  `dotnet-clean-vue`, `dotnet-clean-react`, and `dotnet-clean-api`,
+  verified end to end in CI (scaffold, install, build, run, health).
+  Node/FastAPI/Next/Nuxt presets are labeled experimental/frozen in the
+  CLI and docs; the interactive v2 flow is deprecated and will be
+  removed in the next major version.
+- Fixed the .NET preset startup crash (Swashbuckle vs Microsoft.OpenApi
+  on net10): built-in OpenAPI, DbContext registration per provider,
+  appsettings/launchSettings, CORS, `/api/health`, and working
+  `--migrate`/`--seed` flags. Removed the fake `api:sync` script.
+- Node preset backend build now runs `prisma generate` before `tsc`
+  (previously failed as shipped); generated pnpm workspaces allow
+  esbuild/Prisma build scripts. React/Vue preset frontends ship a
+  tsconfig.
+- Dependency versions are single-sourced in `packages/cli/src/versions.ts`
+  with a drift-guard test against template manifests. Untested
+  Dependabot majors in templates (Next 16, Nuxt 4, Vite 8, Express 5,
+  Swashbuckle 11, EF 9 on net8) were reverted to verified versions.
+  Dependabot now ignores semver-major updates everywhere.
+- Deleted the dead `templates/v3/` tree (shipped in the npm tarball,
+  read by no code). Archived historical plans under `docs/archive/`.
+- Publish workflow refuses non-tag refs and tags that do not match the
+  package version; prereleases publish to the `next` dist-tag.
+- Silent fallbacks (missing backend template, unknown architecture,
+  corrupt mergeJson input) now fail loudly; git-init failure warns.
+
 ### Security (Dependabot audit after PR #46)
 
 - Template and generated-project dependencies raised to patched releases
   within their current majors: Next.js 15.5.29, React 19.3.1, Nuxt
   3.21.11, Vue 3.5.47, Vite 6.4.6, Fastify 5.12.9, Express 4.22.3,
-  Prisma 7.10.1, MongoDB driver 6.22.0, EF Core 8.0.34 / 10.0.16,
-  Swashbuckle 6.9.0 / 7.3.2, and current FastAPI/Pydantic floors.
+  Prisma 7.10.1, MongoDB driver 6.22.0, EF Core 8.0.34 / 10.0.16, and
+  current FastAPI/Pydantic floors. (Later automated major bumps in
+  templates were reverted; see the golden-path entry above.)
 - Workspace overrides pin transitive `vite` to ^7.3.8
   (CVE-2026-140097) and `source-map-js` to ^1.3.0.
 - Dependabot now also watches the template manifests (npm, pip, NuGet),

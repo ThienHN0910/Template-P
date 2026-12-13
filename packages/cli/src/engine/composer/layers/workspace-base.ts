@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { DOCKER_IMAGES, NPM_VERSIONS } from '../../../versions.js';
 
 /** Escape a command for embedding inside a double-quoted shell argument. */
 export function escapeForDoubleQuotes(command: string): string {
@@ -42,7 +43,7 @@ export function getWorkspaceBaseOperations(
       composeContent = [
         'services:',
         '  mysql:',
-        '    image: mysql:8.4',
+            `    image: ${DOCKER_IMAGES.mysql}`,
         `    container_name: ${projectName}-mysql`,
         '    environment:',
         '      MYSQL_DATABASE: ${DB_NAME:-appdb}',
@@ -80,7 +81,7 @@ export function getWorkspaceBaseOperations(
       composeContent = [
         'services:',
         '  sqlserver:',
-        '    image: mcr.microsoft.com/mssql/server:2022-latest',
+            `    image: ${DOCKER_IMAGES.sqlserver}`,
         `    container_name: ${projectName}-sqlserver`,
         '    environment:',
         '      - ACCEPT_EULA=Y',
@@ -116,7 +117,7 @@ export function getWorkspaceBaseOperations(
       composeContent = [
         'services:',
         '  mongodb:',
-        '    image: mongo:7',
+            `    image: ${DOCKER_IMAGES.mongodb}`,
         `    container_name: ${projectName}-mongodb`,
         '    environment:',
         '      MONGO_INITDB_ROOT_USERNAME: ${DB_USER:-root}',
@@ -170,7 +171,7 @@ export function getWorkspaceBaseOperations(
       composeContent = [
         'services:',
         '  postgres:',
-        '    image: postgres:17-alpine',
+            `    image: ${DOCKER_IMAGES.postgres}`,
         `    container_name: ${projectName}-postgres`,
         '    environment:',
         '      POSTGRES_DB: ${DB_NAME:-appdb}',
@@ -210,9 +211,6 @@ export function getWorkspaceBaseOperations(
       : backendDev,
     ...(hasFrontend ? { 'build:frontend': pmWorkspaceRun('@project/frontend', 'build') } : {}),
     ...(backend === 'node' ? { 'build:backend': pmWorkspaceRun('@project/backend', 'build') } : {}),
-    ...(backend === 'dotnet' && hasFrontend
-      ? { 'api:sync': `dotnet run --project apps/backend/src/API/API.csproj -- --export-openapi && ${pmWorkspaceRun('@project/api-client', 'generate')}` }
-      : {}),
     ...(composeContent !== null
       ? {
           'infra:up': 'docker compose -f infra/compose.yaml up -d',
@@ -239,8 +237,8 @@ export function getWorkspaceBaseOperations(
     ...(packageManager === 'pnpm' ? {} : { workspaces: ['apps/*', 'packages/*'] }),
     scripts,
     devDependencies: {
-      ...(hasFrontend ? { concurrently: '^9.2.5' } : {}),
-      typescript: '^7.0.2',
+      ...(hasFrontend ? { concurrently: NPM_VERSIONS.concurrently } : {}),
+      typescript: NPM_VERSIONS.typescript,
     },
   };
 
@@ -308,7 +306,14 @@ export function getWorkspaceBaseOperations(
     operations.push({
       kind: 'createFile',
       path: 'pnpm-workspace.yaml',
-      content: "packages:\n  - 'apps/*'\n  - 'packages/*'\n",
+      content:
+        // pnpm 11 strictDepBuilds fails install (ERR_PNPM_IGNORED_BUILDS)
+        // when a dependency build script is not reviewed here. The Node
+        // preset's Prisma stack ships three: prisma (preinstall),
+        // @prisma/engines and @prisma/client (postinstall). The client
+        // postinstall is denied on purpose: the backend's own
+        // postinstall already runs `prisma generate` against the schema.
+        "packages:\n  - 'apps/*'\n  - 'packages/*'\nallowBuilds:\n  esbuild: true\n  prisma: true\n  '@prisma/engines': true\n  '@prisma/client': false\n",
     });
   }
 

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BUILTIN_PRESETS, executeDryRun } from '../src/engine/index.js';
 import {
   assertScaffoldTargetIsAvailable,
+  collectScaffoldOperations,
   resolveScaffoldPath,
   scaffoldStack,
 } from '../src/engine/scaffolder.js';
@@ -63,6 +64,45 @@ describe('CLI Dry Run Integration', () => {
   it('applies a package-manager override to a preset dry run', () => {
     const plan = executeDryRun({ preset: 'dotnet-clean-react', packageManager: 'bun' });
     expect(plan.commands[0].command).toBe('bun');
+  });
+
+  it.each(['dotnet-clean-vue', 'dotnet-clean-react', 'dotnet-clean-api'])(
+    'dry-run file list exactly matches real scaffold output for golden preset %s',
+    async (preset) => {
+      const plan = executeDryRun({ preset, name: 'accuracy-demo' });
+
+      const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'template-p-dryrun-accuracy-'));
+      temporaryDirectories.push(parent);
+      const target = path.join(parent, 'app');
+      const config = structuredClone(BUILTIN_PRESETS[preset]);
+      config.project.name = 'accuracy-demo';
+      await scaffoldStack(config, target);
+
+      const actual: string[] = [];
+      const walk = (dir: string, prefix: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.name === '.git') continue;
+          const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) walk(path.join(dir, entry.name), relative);
+          else actual.push(relative);
+        }
+      };
+      walk(target, '');
+
+      expect([...plan.filesToCreate].sort()).toEqual(actual.sort());
+      // The old hard-coded plan listed 4-5 files; the real golden
+      // output is an order of magnitude larger.
+      expect(plan.filesToCreate.length).toBeGreaterThan(50);
+      expect(plan.filesToCreate).toContain('AGENTS.md');
+      expect(plan.filesToCreate).toContain('.mcp.json');
+    },
+  );
+
+  it('collectScaffoldOperations matches the dry-run plan without writing', () => {
+    const plan = executeDryRun({ preset: 'dotnet-clean-vue', name: 'collect-demo' });
+    const config = structuredClone(BUILTIN_PRESETS['dotnet-clean-vue']);
+    config.project.name = 'collect-demo';
+    expect(collectScaffoldOperations(config).files).toEqual(plan.filesToCreate);
   });
 
   it('rejects combining a preset with selection flags', () => {

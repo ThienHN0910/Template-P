@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -24,6 +25,9 @@ import { getNextAppOperations } from './composer/layers/next-app.js';
 import { getNuxtAppOperations } from './composer/layers/nuxt-app.js';
 import { getNodeBackendOperations } from './composer/layers/node-backend.js';
 import { getPythonBackendOperations } from './composer/layers/python-backend.js';
+import { getGoldenBackendOperations } from './composer/layers/golden-backend.js';
+import { getGoldenFrontendOperations } from './composer/layers/golden-frontend.js';
+import { getGoldenWorkspaceOperations } from './composer/layers/golden-workspace.js';
 import type { FileOperation } from './composer/operations.js';
 import { applyOperations } from './composer/operations.js';
 import { VirtualFileSystem } from './composer/virtual-fs.js';
@@ -65,8 +69,32 @@ export function resolveScaffoldPath(targetDir: string, relativePath: string): st
   return fullPath;
 }
 
-export async function scaffoldStack(config: StackConfiguration, targetDir: string): Promise<void> {
-  assertScaffoldTargetIsAvailable(targetDir);
+export interface ScaffoldStackOptions {
+  /** Emit the AI-context bundle in golden presets. Default true. */
+  aiContext?: boolean;
+}
+
+export interface CollectedScaffold {
+  normalizedConfig: StackConfiguration;
+  resolution: ReturnType<typeof resolveCapabilities>;
+  operations: FileOperation[];
+  isGoldenCompleteBase: boolean;
+  /** Exact relative file paths the scaffold will write, sorted. */
+  files: string[];
+  /** Composed virtual file entries `[relativePath, content]` ready to write. */
+  entries: Array<[string, string]>;
+}
+
+/**
+ * Compose every file operation for a configuration without touching
+ * disk. This is the single source of truth shared by scaffoldStack
+ * (which writes them) and the dry-run planner (which lists them), so
+ * `--dry-run` output cannot drift from real scaffold output.
+ */
+export function collectScaffoldOperations(
+  config: StackConfiguration,
+  options: ScaffoldStackOptions = {},
+): CollectedScaffold {
   const normalizedConfig = normalizeConfiguration(config);
   const normalizedConfigWithDb = normalizedConfig as typeof normalizedConfig & { database?: string };
   normalizedConfigWithDb.database = normalizedConfigWithDb.database ?? normalizedConfig.persistence?.database;
@@ -89,7 +117,12 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
 
   // Backend
   if (resolution.resolvedIds.includes('backend/aspnet-core') && resolution.resolvedIds.includes('architecture/clean')) {
-    operations.push(...getDotnetCleanOperations(normalizedConfig.project.name));
+    operations.push(
+      ...getDotnetCleanOperations(
+        normalizedConfig.project.name,
+        normalizedConfigWithDb.database ?? 'postgresql',
+      ),
+    );
   }
 
   // Runnable backend entry (Node/Python presets previously had none)
@@ -157,6 +190,39 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
     operations.push(...getNuxtAppOperations(normalizedConfig.project.packageManager));
   }
 
+  // Golden complete base (Phase B): only the maintainer's .NET Clean
+  // stack on PostgreSQL/SQLite with Vue/React/API-only gets the full
+  // auth/DB/quality layer. Experimental presets keep scaffold-level
+  // output and are not expanded.
+  const goldenDatabase = normalizedConfigWithDb.database;
+  const isGoldenCompleteBase =
+    normalizedConfig.backend.runtime === 'dotnet' &&
+    normalizedConfig.backend.architecture === 'clean' &&
+    (goldenDatabase === 'postgresql' || goldenDatabase === 'sqlite') &&
+    ['vue', 'react', 'none'].includes(normalizedConfig.frontend.framework);
+  if (isGoldenCompleteBase) {
+    operations.push(
+      ...getGoldenBackendOperations(goldenDatabase as 'postgresql' | 'sqlite'),
+    );
+    if (normalizedConfig.frontend.framework === 'vue' || normalizedConfig.frontend.framework === 'react') {
+      operations.push(
+        ...getGoldenFrontendOperations(
+          normalizedConfig.frontend.framework,
+          normalizedConfig.project.packageManager,
+        ),
+      );
+    }
+    operations.push(
+      ...getGoldenWorkspaceOperations({
+        projectName: normalizedConfig.project.name,
+        packageManager: normalizedConfig.project.packageManager,
+        database: goldenDatabase as 'postgresql' | 'sqlite',
+        frontend: normalizedConfig.frontend.framework as 'vue' | 'react' | 'none',
+        aiContext: options.aiContext,
+      }),
+    );
+  }
+
   // Manifest & Config
   operations.push({
     kind: 'createFile',
@@ -169,12 +235,31 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
     content: JSON.stringify(normalizedConfig, null, 2) + '\n',
   });
 
-  // Apply operations in virtual file system
   const vfs = new VirtualFileSystem();
   applyOperations(vfs, operations);
 
+  const entries = [...vfs.entries()];
+
+  return {
+    normalizedConfig,
+    resolution,
+    operations,
+    isGoldenCompleteBase,
+    files: entries.map(([relPath]) => relPath).sort(),
+    entries,
+  };
+}
+
+export async function scaffoldStack(
+  config: StackConfiguration,
+  targetDir: string,
+  options: ScaffoldStackOptions = {},
+): Promise<void> {
+  assertScaffoldTargetIsAvailable(targetDir);
+  const { entries, isGoldenCompleteBase } = collectScaffoldOperations(config, options);
+
   // Validate every destination stays inside targetDir before writing any file.
-  const writes = [...vfs.entries()].map(([relPath, content]) => ({
+  const writes = entries.map(([relPath, content]) => ({
     fullPath: resolveScaffoldPath(targetDir, relPath),
     content,
   }));
@@ -184,4 +269,26 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
     await fsp.mkdir(path.dirname(fullPath), { recursive: true });
     await fsp.writeFile(fullPath, content, 'utf8');
   }
+
+  if (isGoldenCompleteBase) {
+    await initializeGitRepository(targetDir);
+  }
+}
+
+/**
+ * Golden projects start as a real git repository. A missing git binary
+ * is a loud warning, not a scaffold failure: the files are complete and
+ * the user can run `git init` themselves.
+ */
+async function initializeGitRepository(targetDir: string): Promise<void> {
+  await new Promise<void>((resolve) => {
+    execFile('git', ['init', '-q'], { cwd: targetDir }, (error) => {
+      if (error) {
+        console.warn(
+          `Warning: could not initialize a git repository in ${targetDir} (${error.message}). Run "git init" there manually.`,
+        );
+      }
+      resolve();
+    });
+  });
 }

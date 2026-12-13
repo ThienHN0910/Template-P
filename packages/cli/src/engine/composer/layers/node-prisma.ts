@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getNodePrismaOperations(
   provider: 'postgresql' | 'sqlserver' | 'mysql' | 'sqlite'
@@ -45,11 +46,17 @@ export default prisma;
       kind: 'mergeJson',
       path: 'apps/backend/package.json',
       data: {
+        scripts: {
+          // @prisma/client has no PrismaClient export until generated;
+          // generating in build (and on install) is what makes tsc pass.
+          build: 'prisma generate && tsc',
+          postinstall: 'prisma generate',
+        },
         dependencies: {
-          '@prisma/client': '^7.10.1',
+          '@prisma/client': NPM_VERSIONS['@prisma/client'],
         },
         devDependencies: {
-          prisma: '^7.10.1',
+          prisma: NPM_VERSIONS.prisma,
         },
       },
     },

@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
 export function getDotnetEfMySqlOperations(): FileOperation[] {
   const infraCsproj = `<Project Sdk="Microsoft.NET.Sdk">
@@ -10,8 +11,8 @@ export function getDotnetEfMySqlOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="MySql.EntityFrameworkCore" Version="10.0.12" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore']}" />
+    <PackageReference Include="MySql.EntityFrameworkCore" Version="${NUGET_VERSIONS['MySql.EntityFrameworkCore']}" />
   </ItemGroup>
 </Project>
 `;

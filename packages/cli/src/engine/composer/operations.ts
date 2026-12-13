@@ -13,8 +13,10 @@ export function applyOperations(vfs: VirtualFileSystem, operations: FileOperatio
       if (vfs.exists(op.path)) {
         try {
           existing = JSON.parse(vfs.readText(op.path));
-        } catch {
-          existing = {};
+        } catch (err) {
+          throw new Error(
+            `Cannot merge into ${op.path}: existing content is not valid JSON (${err instanceof Error ? err.message : String(err)}).`,
+          );
         }
       }
 

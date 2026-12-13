@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 /**
  * Runnable Node.js backend entry for v3 presets. Previously the preset
@@ -19,13 +20,13 @@ export function getNodeBackendOperations(framework: string): FileOperation[] {
       start: 'node dist/server.js',
     },
     dependencies: isExpress
-      ? { cors: '^2.8.6', express: '^4.22.3' }
-      : { '@fastify/cors': '^10.1.0', fastify: '^5.12.9' },
+      ? { cors: NPM_VERSIONS.cors, express: NPM_VERSIONS.express }
+      : { '@fastify/cors': NPM_VERSIONS['@fastify/cors'], fastify: NPM_VERSIONS.fastify },
     devDependencies: {
-      '@types/node': '^22.20.8',
-      tsx: '^4.23.16',
-      typescript: '^5.9.3',
-      ...(isExpress ? { '@types/cors': '^2.8.19', '@types/express': '^5.0.6' } : {}),
+      '@types/node': NPM_VERSIONS['@types/node'],
+      tsx: NPM_VERSIONS.tsx,
+      typescript: NPM_VERSIONS.typescript,
+      ...(isExpress ? { '@types/cors': NPM_VERSIONS['@types/cors'], '@types/express': NPM_VERSIONS['@types/express'] } : {}),
     },
   };
 

@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getNuxtAppOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
@@ -14,11 +15,11 @@ export function getNuxtAppOperations(packageManager = 'pnpm'): FileOperation[] {
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      nuxt: '^3.21.11',
-      vue: '^3.5.47',
+      nuxt: NPM_VERSIONS.nuxt,
+      vue: NPM_VERSIONS.vue,
     },
     devDependencies: {
-      typescript: '^7.0.2',
+      typescript: NPM_VERSIONS.typescript,
     },
   };
 
@@ -65,6 +66,6 @@ onMounted(async () => {
   return [
     { kind: 'createFile', path: 'apps/frontend/package.json', content: JSON.stringify(pkgJson, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/frontend/nuxt.config.ts', content: nuxtConfig },
-    { kind: 'createFile', path: 'apps/frontend/app.vue', content: appVue },
+    { kind: 'createFile', path: 'apps/frontend/app/app.vue', content: appVue },
   ];
 }

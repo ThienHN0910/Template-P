@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,9 +9,12 @@ const packageDirectory = path.join(repositoryRoot, 'packages', 'cli');
 const backend = process.env.MATRIX_BACKEND;
 const architecture = process.env.MATRIX_ARCHITECTURE;
 const packageManager = process.env.MATRIX_PACKAGE_MANAGER;
+const preset = process.env.MATRIX_PRESET;
 
-if (!backend || !architecture || !packageManager) {
-  throw new Error('MATRIX_BACKEND, MATRIX_ARCHITECTURE, and MATRIX_PACKAGE_MANAGER are required.');
+if (!preset && (!backend || !architecture || !packageManager)) {
+  throw new Error(
+    'Set MATRIX_PRESET, or MATRIX_BACKEND, MATRIX_ARCHITECTURE, and MATRIX_PACKAGE_MANAGER.',
+  );
 }
 
 function run(command, args, options = {}) {
@@ -70,8 +73,8 @@ async function waitForHealthyServer(url) {
   throw lastError ?? new Error(`Timed out waiting for ${url}.`);
 }
 
-function start(command, args, cwd) {
-  const processHandle = spawn(command, args, { cwd, stdio: 'inherit' });
+function start(command, args, cwd, env = process.env) {
+  const processHandle = spawn(command, args, { cwd, stdio: 'inherit', env });
   return processHandle;
 }
 
@@ -92,7 +95,20 @@ async function verifyHealth(projectDirectory) {
   let server;
 
   try {
-    if (backend === 'node') {
+    if (preset) {
+      // Golden/experimental presets serve health on :5000. .NET presets run
+      // the built API; the Node preset runs its compiled server.
+      if (preset.startsWith('dotnet-')) {
+        server = start(
+          'dotnet',
+          ['run', '--project', 'apps/backend/src/API/API.csproj', '--no-build'],
+          projectDirectory,
+        );
+      } else {
+        server = start(process.execPath, ['apps/backend/dist/server.js'], projectDirectory);
+      }
+      await waitForHealthyServer('http://127.0.0.1:5000/api/health');
+    } else if (backend === 'node') {
       server = start(process.execPath, ['apps/backend/src/server.js'], projectDirectory);
       await waitForHealthyServer('http://127.0.0.1:4000/api/health');
     } else if (backend === 'dotnet') {
@@ -113,6 +129,79 @@ async function verifyHealth(projectDirectory) {
     if (server) {
       await stop(server);
     }
+  }
+}
+
+async function verifyGoldenDotnetBase(projectDirectory) {
+  const databasePath = path.join(projectDirectory, 'matrix-auth.db');
+  const env = {
+    ...process.env,
+    JWT_KEY: 'matrix-only-jwt-key-at-least-32-characters',
+    DATABASE_PROVIDER: 'SQLite',
+    CONNECTION_STRING: `Data Source=${databasePath}`,
+    SEED_ADMIN_EMAIL: 'admin@example.com',
+    SEED_ADMIN_PASSWORD: 'admin-password-123',
+  };
+
+  // Apply the shipped EF migration and seed against SQLite. This proves
+  // the generated migration, DbContext wiring, and seed path end to end
+  // without needing a PostgreSQL service in the matrix job.
+  await run(
+    'dotnet',
+    ['run', '--project', 'apps/backend/src/API/API.csproj', '--no-build', '--', '--seed'],
+    { cwd: projectDirectory, env },
+  );
+
+  const server = start(
+    'dotnet',
+    ['run', '--project', 'apps/backend/src/API/API.csproj', '--no-build'],
+    projectDirectory,
+    env,
+  );
+  try {
+    await waitForHealthyServer('http://127.0.0.1:5000/api/health');
+
+    const register = await fetch('http://127.0.0.1:5000/api/v1/auth/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'matrix@example.com',
+        password: 'matrix-password-123',
+        displayName: 'Matrix User',
+      }),
+    });
+    if (!register.ok) throw new Error(`Register failed with ${register.status}.`);
+    const session = await register.json();
+    if (!session.accessToken) throw new Error('Register did not return an access token.');
+
+    const me = await fetch('http://127.0.0.1:5000/api/v1/auth/me', {
+      headers: { authorization: `Bearer ${session.accessToken}` },
+    });
+    if (!me.ok) throw new Error(`Authenticated /me failed with ${me.status}.`);
+
+    const anonymousCreate = await fetch('http://127.0.0.1:5000/api/v1/products', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Anonymous', description: 'Rejected', price: 1 }),
+    });
+    if (anonymousCreate.status !== 401) {
+      throw new Error(`Anonymous product create returned ${anonymousCreate.status}, expected 401.`);
+    }
+
+    const create = await fetch('http://127.0.0.1:5000/api/v1/products', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${session.accessToken}`,
+      },
+      body: JSON.stringify({ name: 'Matrix Product', description: 'Real DB', price: 12.5 }),
+    });
+    if (create.status !== 201) throw new Error(`Product create failed with ${create.status}.`);
+  } finally {
+    await stop(server);
+    await rm(databasePath, { force: true });
+    await rm(`${databasePath}-shm`, { force: true });
+    await rm(`${databasePath}-wal`, { force: true });
   }
 }
 
@@ -147,37 +236,85 @@ async function verifyMatrixEntry() {
       '.bin',
       process.platform === 'win32' ? 'create-template.cmd' : 'create-template'
     );
-    const projectName = `matrix-${backend}-${packageManager}`;
+    const projectName = preset ? `matrix-${preset}` : `matrix-${backend}-${packageManager}`;
     await run(
       cliPath,
-      [
-        projectName,
-        '--backend',
-        backend,
-        '--arch',
-        architecture,
-        '--frontend',
-        'react',
-        '--db',
-        'none',
-        '--pm',
-        packageManager,
-        '--yes',
-        '--offline',
-        '--no-ai',
-      ],
+      preset
+        ? [projectName, '--preset', preset]
+        : [
+            projectName,
+            '--backend',
+            backend,
+            '--arch',
+            architecture,
+            '--frontend',
+            'react',
+            '--db',
+            'none',
+            '--pm',
+            packageManager,
+            '--yes',
+            '--offline',
+            '--no-ai',
+          ],
       { cwd: harnessDirectory }
     );
 
     const projectDirectory = path.join(harnessDirectory, projectName);
-    const manifest = JSON.parse(await readFile(path.join(projectDirectory, 'package.json'), 'utf-8'));
-    if (!Array.isArray(manifest.workspaces) || !manifest.workspaces.includes('apps/*')) {
-      throw new Error('Scaffolded Project did not declare the expected apps workspace.');
+    if (preset) {
+      // Presets use pnpm: workspaces live in pnpm-workspace.yaml, not in
+      // the root package.json.
+      await access(path.join(projectDirectory, 'pnpm-workspace.yaml'));
+    } else {
+      const manifest = JSON.parse(await readFile(path.join(projectDirectory, 'package.json'), 'utf-8'));
+      if (!Array.isArray(manifest.workspaces) || !manifest.workspaces.includes('apps/*')) {
+        throw new Error('Scaffolded Project did not declare the expected apps workspace.');
+      }
     }
 
-    await run(packageManager, ['install'], { cwd: projectDirectory });
-    await run(packageManager, ['run', 'build'], { cwd: projectDirectory });
-    await verifyHealth(projectDirectory);
+    if (preset) {
+      // Golden preset verification: install, build backend + frontend,
+      // then run the backend and health-check it. DATABASE_URL is only
+      // needed by `prisma generate` during the Node backend build; the
+      // health endpoint does not touch a database.
+      const env = {
+        ...process.env,
+        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/appdb',
+        JWT_KEY: 'matrix-only-jwt-key-at-least-32-characters',
+      };
+      await run('pnpm', ['install'], { cwd: projectDirectory, env });
+      if (preset.startsWith('dotnet-')) {
+        await run('dotnet', ['build', 'apps/backend/Backend.sln'], { cwd: projectDirectory, env });
+        await run('dotnet', ['test', 'apps/backend/Backend.sln', '--no-build'], {
+          cwd: projectDirectory,
+          env,
+        });
+      } else {
+        await run('pnpm', ['--filter', '@project/backend', 'build'], {
+          cwd: projectDirectory,
+          env,
+        });
+      }
+      if (!preset.endsWith('-api')) {
+        await run('pnpm', ['--filter', '@project/frontend', 'build'], {
+          cwd: projectDirectory,
+          env,
+        });
+        if (preset.startsWith('dotnet-')) {
+          await run('pnpm', ['lint'], { cwd: projectDirectory, env });
+          await run('pnpm', ['format:check'], { cwd: projectDirectory, env });
+          await run('pnpm', ['test:frontend'], { cwd: projectDirectory, env });
+        }
+      }
+    } else {
+      await run(packageManager, ['install'], { cwd: projectDirectory });
+      await run(packageManager, ['run', 'build'], { cwd: projectDirectory });
+    }
+    if (preset?.startsWith('dotnet-')) {
+      await verifyGoldenDotnetBase(projectDirectory);
+    } else {
+      await verifyHealth(projectDirectory);
+    }
   } finally {
     if (packedArtifact) {
       await rm(packedArtifact, { force: true });

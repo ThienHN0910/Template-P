@@ -7,20 +7,21 @@ This guide explains the architectural changes introduced in Template-P v3.0.0 an
 Template-P v3 replaces hardcoded template folder combinations with a deterministic **Capability Engine**:
 
 1. **Orthogonal Dimensions (preset engine)**:
-   In the default v2 flow, framework and architecture are combined into compound options (for example, `webapi-ddd`), and that flow still uses .NET 8 templates with PostgreSQL/MySQL/SQLite/none and Vue 3/React/Next.js/Nuxt 3. Inside the v3 preset/dry-run capability engine, backend runtime, architecture, database adapter, and frontend are independent dimensions; the six built-in presets use:
+   In the default v2 flow, framework and architecture are combined into compound options (for example, `webapi-ddd`), and that flow still uses .NET 8 templates with PostgreSQL/MySQL/SQLite/none and Vue 3/React/Next.js/Nuxt 4. Inside the v3 preset/dry-run capability engine, backend runtime, architecture, database adapter, and frontend are independent dimensions; the seven built-in presets use:
    - Backend runtimes: `.NET 10`, `Node.js 24 LTS`, `Python 3.13`
    - Architectures: Clean Architecture / DDD, Modular Monolith, Blank
    - Persistence: PostgreSQL, SQL Server, MySQL, SQLite, MongoDB
-   - Frontends: React 19 + Vite, Vue 3 + Vite, Next.js 15 App Router, Nuxt 3, or API-only (`none`)
+   - Frontends: React 19 + Vite, Vue 3 + Vite, Next.js 15 App Router, Nuxt 4, or API-only (`none`)
 
 2. **Standard Presets**:
-   v3 introduces six normative built-in presets for streamlined initialization:
+   v3 introduces seven built-in presets (three golden, rest experimental/frozen) for streamlined initialization:
+   - `dotnet-clean-vue`: .NET 10 Clean Architecture with PostgreSQL and Vue 3
    - `dotnet-clean-react`: .NET 10 Clean Architecture with PostgreSQL and React 19
    - `node-fastify-clean-vue`: Node.js Fastify Clean Architecture with PostgreSQL and Vue 3
    - `fastapi-modular-react`: Python FastAPI Modular Architecture with PostgreSQL and React 19
    - `dotnet-clean-api`: .NET 10 Clean Architecture API-only (no frontend)
    - `node-express-clean-next`: Node.js Express Clean Architecture with MongoDB and Next.js 15
-   - `fastapi-modular-nuxt`: Python FastAPI Modular Architecture with SQLite and Nuxt 3
+   - `fastapi-modular-nuxt`: Python FastAPI Modular Architecture with SQLite and Nuxt 4
 
 3. **Strict API-Only Mode**:
    When configuring a project without a frontend (`frontend: 'none'` or preset `dotnet-clean-api`), Template-P v3 strictly omits `apps/frontend`, `packages/api-client`, and frontend-specific root scripts (`api:sync`), leaving a lightweight, pure backend repository.

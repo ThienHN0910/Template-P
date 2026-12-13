@@ -23,6 +23,12 @@ describe('Preset output is runnable', () => {
     const target = await scaffoldPreset('node-fastify-clean-vue');
     expect(fs.existsSync(path.join(target, 'apps/backend/src/server.ts'))).toBe(true);
     expect(fs.existsSync(path.join(target, 'pnpm-workspace.yaml'))).toBe(true);
+    // pnpm 11 strictDepBuilds fails install when a dependency build
+    // script is unreviewed; the Prisma stack ships three of them.
+    const workspaceYaml = fs.readFileSync(path.join(target, 'pnpm-workspace.yaml'), 'utf8');
+    expect(workspaceYaml).toContain('  prisma: true');
+    expect(workspaceYaml).toContain("  '@prisma/engines': true");
+    expect(workspaceYaml).toContain("  '@prisma/client': false");
     const backendPkg = readJson(path.join(target, 'apps/backend/package.json'));
     expect(backendPkg.name).toBe('@project/backend');
     expect(backendPkg.scripts.dev).toContain('tsx');

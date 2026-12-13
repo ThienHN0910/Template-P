@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
 export function getDotnetEfPostgresqlOperations(): FileOperation[] {
   const infraCsproj = `<Project Sdk="Microsoft.NET.Sdk">
@@ -10,8 +11,8 @@ export function getDotnetEfPostgresqlOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore']}" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="${NUGET_VERSIONS['Npgsql.EntityFrameworkCore.PostgreSQL']}" />
   </ItemGroup>
 </Project>
 `;

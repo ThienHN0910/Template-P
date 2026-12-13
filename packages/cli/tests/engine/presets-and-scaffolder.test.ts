@@ -43,7 +43,7 @@ describe('Presets and Frontend Scaffolder Dispatch', () => {
     try {
       await scaffoldStack(BUILTIN_PRESETS['fastapi-modular-nuxt'], tmpDir);
 
-      const appVue = await fsp.readFile(path.join(tmpDir, 'apps/frontend/app.vue'), 'utf8');
+      const appVue = await fsp.readFile(path.join(tmpDir, 'apps/frontend/app/app.vue'), 'utf8');
       expect(appVue).toContain('@project/api-client');
 
       const sessionPy = await fsp.readFile(path.join(tmpDir, 'apps/backend/app/db/session.py'), 'utf8');

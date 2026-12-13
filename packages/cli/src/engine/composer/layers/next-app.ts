@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NPM_VERSIONS } from '../../../versions.js';
 
 export function getNextAppOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
@@ -13,15 +14,15 @@ export function getNextAppOperations(packageManager = 'pnpm'): FileOperation[] {
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      next: '^15.5.29',
-      react: '^19.3.1',
-      'react-dom': '^19.3.1',
+      next: NPM_VERSIONS.next,
+      react: NPM_VERSIONS.react,
+      'react-dom': NPM_VERSIONS['react-dom'],
     },
     devDependencies: {
-      '@types/node': '^22.20.8',
-      '@types/react': '^19.3.3',
-      '@types/react-dom': '^19.3.0',
-      typescript: '^7.0.2',
+      '@types/node': NPM_VERSIONS['@types/node'],
+      '@types/react': NPM_VERSIONS['@types/react'],
+      '@types/react-dom': NPM_VERSIONS['@types/react-dom'],
+      typescript: NPM_VERSIONS.typescript,
     },
   };
 

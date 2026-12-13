@@ -20,19 +20,23 @@ The CLI contract tests validate input rules and generated workspace metadata wit
 
 [`scaffold-matrix.yml`](../../.github/workflows/scaffold-matrix.yml) runs a packed-artifact smoke workflow with `--offline --no-ai` for these combinations:
 
-| Backend | Architecture | Package manager |
+| Surface | Selection / Preset | Verified Checks |
 | --- | --- | --- |
-| Node.js | `blank` | npm |
-| .NET 8 | `blank` | pnpm |
-| FastAPI | `blank` | npm |
+| Golden preset | `dotnet-clean-vue` (.NET 10) | Scaffold, install, build, tests, lint/format, EF migrations, auth + product smoke |
+| Golden preset | `dotnet-clean-react` (.NET 10) | Scaffold, install, build, tests, lint/format, EF migrations, auth + product smoke |
+| Golden preset | `dotnet-clean-api` (.NET 10) | Scaffold, install, build, tests, format, EF migrations, auth + product smoke |
+| Experimental preset | `node-fastify-clean-vue` | Scaffold, install, build, health check |
+| Legacy v2 | Node.js `blank` (`npm`) | Scaffold, install, build, health check |
+| Legacy v2 | .NET 8 `blank` (`pnpm`) | Scaffold, install, build, health check |
+| Legacy v2 | FastAPI `blank` (`npm`) | Scaffold, install, build, health check |
 
-These are the only current combinations with the repository's full scaffold, install, and build CI evidence. All other selectable combinations are offered v2 behavior, but are not production-verified by this matrix.
+These are the only current combinations with the repository's full scaffold, install, and build CI evidence. All other selectable combinations are offered behavior, but are not production-verified by this matrix.
 
 ## Stability channels
 
 - **Current and bundled:** the published CLI and vendored fallback blueprints.
 - **Verified by the full matrix:** only the combinations listed above.
 - **Experimental integration points:** pinned remote upstream generators and dynamically fetched skills.
-- **Shipped separately:** the v3 preset/dry-run capability engine in CLI 3.0.0 (six built-in presets). It is not part of the default v2 selection surface above, and lifecycle commands from the [design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) remain planned.
+- **Shipped separately:** the v3 preset/dry-run capability engine in CLI 3.0.0 (seven built-in presets: three golden .NET Clean presets verified end to end in CI, the rest experimental/frozen). The default v2 flow is deprecated. It is not part of the default v2 selection surface above, and lifecycle commands from the [design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) remain planned.
 
 Generated projects record no telemetry. Consumers remain responsible for reviewing third-party code, credentials, and deployment settings before production use.

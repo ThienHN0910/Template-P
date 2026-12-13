@@ -9,6 +9,14 @@ export const BUILTIN_PRESETS: Record<string, StackConfiguration> = {
     frontend: { framework: 'react', rendering: 'spa', styling: 'tailwind', features: ['theme'] },
     capabilities: {},
   },
+  'dotnet-clean-vue': {
+    schemaVersion: 1,
+    project: { name: 'dotnet-clean-vue', packageManager: 'pnpm' },
+    backend: { runtime: 'dotnet', framework: 'aspnet-core', architecture: 'clean' },
+    persistence: { database: 'postgresql', adapter: 'data-access/dotnet/ef-core/postgresql' },
+    frontend: { framework: 'vue', rendering: 'spa', styling: 'tailwind', features: ['theme', 'i18n'] },
+    capabilities: {},
+  },
   'node-fastify-clean-vue': {
     schemaVersion: 1,
     project: { name: 'node-fastify-clean-vue', packageManager: 'pnpm' },
@@ -50,3 +58,16 @@ export const BUILTIN_PRESETS: Record<string, StackConfiguration> = {
     capabilities: {},
   },
 };
+
+/**
+ * Golden presets: the maintainer's own stack, verified end to end in CI
+ * (scaffold -> install -> build -> run -> health). Everything else is
+ * experimental/frozen: shipped as-is, not actively developed, and slated
+ * for removal at the next major version. New work (complete base, AI
+ * context) lands on the golden presets first.
+ */
+export const GOLDEN_PRESETS = ['dotnet-clean-vue', 'dotnet-clean-react', 'dotnet-clean-api'] as const;
+
+export const EXPERIMENTAL_PRESETS = Object.keys(BUILTIN_PRESETS).filter(
+  (name) => !(GOLDEN_PRESETS as readonly string[]).includes(name),
+);

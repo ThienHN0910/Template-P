@@ -1,4 +1,5 @@
 import type { FileOperation } from '../operations.js';
+import { NUGET_VERSIONS } from '../../../versions.js';
 
 export function getDotnetEfSqliteOperations(): FileOperation[] {
   const infraCsproj = `<Project Sdk="Microsoft.NET.Sdk">
@@ -10,9 +11,9 @@ export function getDotnetEfSqliteOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore']}" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="${NUGET_VERSIONS['Microsoft.EntityFrameworkCore.Sqlite']}" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="${NUGET_VERSIONS['SQLitePCLRaw.bundle_e_sqlite3']}" />
   </ItemGroup>
 </Project>
 `;

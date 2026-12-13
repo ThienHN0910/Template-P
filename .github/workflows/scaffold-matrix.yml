@@ -28,12 +28,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Golden presets: verified end to end (install/build/run/health).
+          - preset: dotnet-clean-vue
+            dotnet_version: 10.0.x
+          - preset: dotnet-clean-react
+            dotnet_version: 10.0.x
+          - preset: dotnet-clean-api
+            dotnet_version: 10.0.x
+          # Experimental preset kept build-verified while it ships.
+          - preset: node-fastify-clean-vue
+          # Legacy v2 blank combinations (deprecated surface).
           - backend: node
             architecture: blank
             package_manager: npm
           - backend: dotnet
             architecture: blank
             package_manager: pnpm
+            dotnet_version: 8.0.x
           - backend: fastapi
             architecture: blank
             package_manager: npm
@@ -51,10 +62,10 @@ jobs:
           cache: pnpm
 
       - name: Setup .NET
-        if: matrix.backend == 'dotnet'
+        if: matrix.dotnet_version
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: ${{ matrix.dotnet_version }}
 
       - name: Setup Python
         if: matrix.backend == 'fastapi'
@@ -70,6 +81,7 @@ jobs:
 
       - name: Verify scaffold, install, build, and health
         env:
+          MATRIX_PRESET: ${{ matrix.preset }}
           MATRIX_BACKEND: ${{ matrix.backend }}
           MATRIX_ARCHITECTURE: ${{ matrix.architecture }}
           MATRIX_PACKAGE_MANAGER: ${{ matrix.package_manager }}

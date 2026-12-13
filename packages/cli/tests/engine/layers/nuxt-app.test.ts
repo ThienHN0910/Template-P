@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getNuxtAppOperations } from '../../../src/engine/composer/layers/nuxt-app.js';
 
-describe('Nuxt 3 Frontend Layer', () => {
-  it('generates Nuxt 3 frontend files', () => {
+describe('Nuxt 4 Frontend Layer', () => {
+  it('generates Nuxt 4 frontend files', () => {
     const ops = getNuxtAppOperations();
 
     const pkg = ops.find((o) => o.path === 'apps/frontend/package.json') as any;
@@ -13,7 +13,7 @@ describe('Nuxt 3 Frontend Layer', () => {
     expect(pkgJson.version).toBe('1.0.0');
     expect(pkgJson.private).toBe(true);
     expect(pkgJson.type).toBe('module');
-    expect(pkgJson.dependencies.nuxt).toBe('^3.21.11');
+    expect(pkgJson.dependencies.nuxt).toBe('^4.7.1');
     expect(pkgJson.dependencies.vue).toBe('^3.5.47');
     expect(pkgJson.dependencies['@project/api-client']).toBe('workspace:*');
     expect(pkgJson.devDependencies['typescript']).toBe('^7.0.2');
@@ -30,7 +30,7 @@ describe('Nuxt 3 Frontend Layer', () => {
     expect(nuxtConfig.content).toContain('devtools: { enabled: false }');
     expect(nuxtConfig.content).toContain("import { defineNuxtConfig } from 'nuxt/config';");
 
-    const appVue = ops.find((o) => o.path === 'apps/frontend/app.vue') as any;
+    const appVue = ops.find((o) => o.path === 'apps/frontend/app/app.vue') as any;
     expect(appVue).toBeDefined();
     expect(appVue.kind).toBe('createFile');
     expect(appVue.content).toContain('<script setup lang="ts">');
