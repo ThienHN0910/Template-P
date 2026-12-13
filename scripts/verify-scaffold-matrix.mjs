@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -188,9 +188,15 @@ async function verifyMatrixEntry() {
     );
 
     const projectDirectory = path.join(harnessDirectory, projectName);
-    const manifest = JSON.parse(await readFile(path.join(projectDirectory, 'package.json'), 'utf-8'));
-    if (!Array.isArray(manifest.workspaces) || !manifest.workspaces.includes('apps/*')) {
-      throw new Error('Scaffolded Project did not declare the expected apps workspace.');
+    if (preset) {
+      // Presets use pnpm: workspaces live in pnpm-workspace.yaml, not in
+      // the root package.json.
+      await access(path.join(projectDirectory, 'pnpm-workspace.yaml'));
+    } else {
+      const manifest = JSON.parse(await readFile(path.join(projectDirectory, 'package.json'), 'utf-8'));
+      if (!Array.isArray(manifest.workspaces) || !manifest.workspaces.includes('apps/*')) {
+        throw new Error('Scaffolded Project did not declare the expected apps workspace.');
+      }
     }
 
     if (preset) {
