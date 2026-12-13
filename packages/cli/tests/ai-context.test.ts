@@ -35,7 +35,7 @@ const EXPECTED_FILES = [
   'AGENTS.md',
   'CLAUDE.md',
   '.cursor/rules/project.mdc',
-  '.github/muse-instructions.md',
+  '.github/copilot-instructions.md',
   '.mcp.json',
   '.agents/README.md',
   '.agents/skills/verify-before-done/SKILL.md',

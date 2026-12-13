@@ -20,13 +20,17 @@ The CLI contract tests validate input rules and generated workspace metadata wit
 
 [`scaffold-matrix.yml`](../../.github/workflows/scaffold-matrix.yml) runs a packed-artifact smoke workflow with `--offline --no-ai` for these combinations:
 
-| Backend | Architecture | Package manager |
+| Surface | Selection / Preset | Verified Checks |
 | --- | --- | --- |
-| Node.js | `blank` | npm |
-| .NET 8 | `blank` | pnpm |
-| FastAPI | `blank` | npm |
+| Golden preset | `dotnet-clean-vue` (.NET 10) | Scaffold, install, build, tests, lint/format, EF migrations, auth + product smoke |
+| Golden preset | `dotnet-clean-react` (.NET 10) | Scaffold, install, build, tests, lint/format, EF migrations, auth + product smoke |
+| Golden preset | `dotnet-clean-api` (.NET 10) | Scaffold, install, build, tests, format, EF migrations, auth + product smoke |
+| Experimental preset | `node-fastify-clean-vue` | Scaffold, install, build, health check |
+| Legacy v2 | Node.js `blank` (`npm`) | Scaffold, install, build, health check |
+| Legacy v2 | .NET 8 `blank` (`pnpm`) | Scaffold, install, build, health check |
+| Legacy v2 | FastAPI `blank` (`npm`) | Scaffold, install, build, health check |
 
-These are the only current combinations with the repository's full scaffold, install, and build CI evidence. All other selectable combinations are offered v2 behavior, but are not production-verified by this matrix.
+These are the only current combinations with the repository's full scaffold, install, and build CI evidence. All other selectable combinations are offered behavior, but are not production-verified by this matrix.
 
 ## Stability channels
 

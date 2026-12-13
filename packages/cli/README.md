@@ -31,7 +31,7 @@ flow is deprecated and will be removed in the next major version.
 
 **Default flow** (interactive, or non-interactive with `--yes`) — the v2
 selection surface, **deprecated**: .NET 8 templates, Node.js (Fastify/Express), and Python
-FastAPI backends; Vue 3, React, Next.js, and Nuxt 3 frontends (no API-only
+FastAPI backends; Vue 3, React, Next.js, and Nuxt 4 frontends (no API-only
 frontend); PostgreSQL, MySQL, SQLite, or no database (no SQL Server or
 MongoDB); pnpm, npm, or Bun.
 
@@ -52,7 +52,7 @@ backends, MongoDB in `node-express-clean-next`, and API-only `none` in
 | `node-fastify-clean-vue` | Experimental | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
 | `fastapi-modular-react` | Experimental | Python, FastAPI, Modular | React | PostgreSQL |
 | `node-express-clean-next` | Experimental | Node.js, Express, Clean Architecture | Next.js | MongoDB |
-| `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 3 | SQLite |
+| `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 4 | SQLite |
 
 **Golden** presets are the maintainer's own stack and are verified end to
 end in CI (scaffold, install, lint, format check, frontend tests, backend

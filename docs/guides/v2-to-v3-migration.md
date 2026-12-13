@@ -15,6 +15,7 @@ Template-P v3 replaces hardcoded template folder combinations with a determinist
 
 2. **Standard Presets**:
    v3 introduces seven built-in presets (three golden, rest experimental/frozen) for streamlined initialization:
+   - `dotnet-clean-vue`: .NET 10 Clean Architecture with PostgreSQL and Vue 3
    - `dotnet-clean-react`: .NET 10 Clean Architecture with PostgreSQL and React 19
    - `node-fastify-clean-vue`: Node.js Fastify Clean Architecture with PostgreSQL and Vue 3
    - `fastapi-modular-react`: Python FastAPI Modular Architecture with PostgreSQL and React 19

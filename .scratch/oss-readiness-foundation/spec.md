@@ -1,6 +1,6 @@
 # OSS readiness and scaffold compatibility contract
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Public tracking:** [GitHub issue #2](https://github.com/ThienHN0910/Template-P/issues/2)
 
 ## Problem Statement

@@ -81,6 +81,8 @@ export interface CollectedScaffold {
   isGoldenCompleteBase: boolean;
   /** Exact relative file paths the scaffold will write, sorted. */
   files: string[];
+  /** Composed virtual file entries `[relativePath, content]` ready to write. */
+  entries: Array<[string, string]>;
 }
 
 /**
@@ -236,12 +238,15 @@ export function collectScaffoldOperations(
   const vfs = new VirtualFileSystem();
   applyOperations(vfs, operations);
 
+  const entries = [...vfs.entries()];
+
   return {
     normalizedConfig,
     resolution,
     operations,
     isGoldenCompleteBase,
-    files: [...vfs.entries()].map(([relPath]) => relPath).sort(),
+    files: entries.map(([relPath]) => relPath).sort(),
+    entries,
   };
 }
 
@@ -251,14 +256,10 @@ export async function scaffoldStack(
   options: ScaffoldStackOptions = {},
 ): Promise<void> {
   assertScaffoldTargetIsAvailable(targetDir);
-  const { operations, isGoldenCompleteBase } = collectScaffoldOperations(config, options);
-
-  // Apply operations in virtual file system
-  const vfs = new VirtualFileSystem();
-  applyOperations(vfs, operations);
+  const { entries, isGoldenCompleteBase } = collectScaffoldOperations(config, options);
 
   // Validate every destination stays inside targetDir before writing any file.
-  const writes = [...vfs.entries()].map(([relPath, content]) => ({
+  const writes = entries.map(([relPath, content]) => ({
     fullPath: resolveScaffoldPath(targetDir, relPath),
     content,
   }));

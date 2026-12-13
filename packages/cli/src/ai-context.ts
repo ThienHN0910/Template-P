@@ -427,7 +427,7 @@ export function buildAiContextFiles(stack: AiContextStack): AiContextFile[] {
     { path: 'AGENTS.md', content: buildAgentsMd(stack) },
     { path: 'CLAUDE.md', content: buildClaudeMd(stack) },
     { path: '.cursor/rules/project.mdc', content: buildCursorRule(stack) },
-    { path: '.github/muse-instructions.md', content: buildCopilotInstructions(stack) },
+    { path: '.github/copilot-instructions.md', content: buildCopilotInstructions(stack) },
     { path: '.mcp.json', content: buildMcpJson(stack) },
     { path: '.agents/README.md', content: buildAgentsReadme() },
     ...SKILLS.map((skill) => ({

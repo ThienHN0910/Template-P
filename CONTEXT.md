@@ -22,7 +22,7 @@
 
 These terms describe the default v2 selection surface. CLI 3.0.0 additionally
 ships the v3 preset/dry-run capability engine (capability registry, resolver,
-planner, composer, and seven built-in presets (three golden, rest experimental/frozen)) from the
+planner, composer, and seven built-in presets (three golden, rest experimental/frozen) from the
 [approved design specification](docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md).
 Lifecycle commands and the expanded verification model in that specification
 remain planned, not shipped. Database or frontend options used by a preset
