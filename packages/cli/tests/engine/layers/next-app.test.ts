@@ -18,7 +18,7 @@ describe('Next.js 15 App Router Layer', () => {
     expect(pkgJson.dependencies['@project/api-client']).toBe('workspace:*');
     expect(pkgJson.devDependencies['@types/node']).toBe('^22.20.8');
     expect(pkgJson.devDependencies['@types/react']).toBe('^19.3.3');
-    expect(pkgJson.devDependencies['@types/react-dom']).toBe('^19.3.3');
+    expect(pkgJson.devDependencies['@types/react-dom']).toBe('^19.3.0');
     expect(pkgJson.devDependencies['typescript']).toBe('^7.0.2');
     expect(pkgJson.scripts.dev).toBe('next dev');
     expect(pkgJson.scripts.build).toBe('next build');

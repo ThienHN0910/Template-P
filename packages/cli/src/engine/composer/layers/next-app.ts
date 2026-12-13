@@ -20,7 +20,7 @@ export function getNextAppOperations(packageManager = 'pnpm'): FileOperation[] {
     devDependencies: {
       '@types/node': '^22.20.8',
       '@types/react': '^19.3.3',
-      '@types/react-dom': '^19.3.3',
+      '@types/react-dom': '^19.3.0',
       typescript: '^7.0.2',
     },
   };

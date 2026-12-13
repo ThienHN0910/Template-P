@@ -18,7 +18,7 @@ export function getReactViteOperations(packageManager = 'pnpm'): FileOperation[]
     },
     devDependencies: {
       '@types/react': '^19.3.3',
-      '@types/react-dom': '^19.3.3',
+      '@types/react-dom': '^19.3.0',
       '@vitejs/plugin-react': '^4.7.0',
       tailwindcss: '^4.3.5',
       typescript: '^7.0.2',
