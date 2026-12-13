@@ -33,8 +33,13 @@ and will be removed in the next major version.
 
 ## Features
 
-- **Golden presets** — .NET 10 Clean Architecture with Vue 3, React, or
-  API-only, PostgreSQL via EF Core, verified end to end in CI.
+- **Golden complete base** — .NET 10 Clean Architecture with Vue 3, React,
+  or API-only: EF Core PostgreSQL (SQLite supported) with an initial
+  migration and seed, JWT register/login with BCrypt password hashing,
+  protected endpoints, frontend login/register/dashboard with route guards,
+  backend + frontend tests, lint/format gates, generated CI, Docker
+  Compose full stack, and basic `AGENTS.md`/`CLAUDE.md` AI context.
+  Verified end to end in CI, including the auth flow against SQLite.
 - **Experimental presets** — Node.js (Fastify/Express) and Python FastAPI
   stacks, frozen and labeled as such; see the preset table.
 - **Dry-run planning** — preview the execution plan before any file is
@@ -93,7 +98,9 @@ For migration from v2, see the
 | `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 3 | SQLite |
 
 **Golden** presets are the maintainer's own stack and are verified end to
-end in CI (scaffold, install, build, run, health check). **Experimental**
+end in CI (scaffold, install, lint, format check, frontend tests, backend
+build/tests, EF migration + seed on SQLite, register/login/me/protected
+product flow). **Experimental**
 presets ship frozen: they are not actively developed, are not all verified
 end to end, and may be removed in the next major version.
 

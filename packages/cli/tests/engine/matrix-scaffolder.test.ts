@@ -5,7 +5,7 @@ import { scaffoldStack } from '../../src/engine/scaffolder.js';
 import type { StackConfiguration } from '../../src/engine/configuration/schema.js';
 
 describe('Matrix Scaffolder Dispatch', () => {
-  it('scaffolds .NET 10 with SQLite without compose.yaml', async () => {
+  it('scaffolds .NET 10 golden base with SQLite compose volume', async () => {
     const tmpDir = path.resolve('test-output/dotnet-sqlite-test');
     await fsp.rm(tmpDir, { recursive: true, force: true });
 
@@ -37,7 +37,7 @@ describe('Matrix Scaffolder Dispatch', () => {
         .access(path.join(tmpDir, 'infra/compose.yaml'))
         .then(() => true)
         .catch(() => false);
-      expect(composeExists).toBe(false);
+      expect(composeExists).toBe(true);
 
       const envExample = await fsp.readFile(path.join(tmpDir, '.env.example'), 'utf8');
       expect(envExample).toContain('Data Source=app.db');

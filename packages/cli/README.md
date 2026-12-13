@@ -52,7 +52,9 @@ backends, MongoDB in `node-express-clean-next`, and API-only `none` in
 | `fastapi-modular-nuxt` | Experimental | Python, FastAPI, Modular | Nuxt 3 | SQLite |
 
 **Golden** presets are the maintainer's own stack and are verified end to
-end in CI (scaffold, install, build, run, health check). **Experimental**
+end in CI (scaffold, install, lint, format check, frontend tests, backend
+build/tests, EF migration + seed on SQLite, register/login/me/protected
+product flow). **Experimental**
 presets ship frozen: they are not actively developed, are not all verified
 end to end, and may be removed in the next major version.
 

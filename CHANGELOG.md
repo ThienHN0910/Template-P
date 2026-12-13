@@ -5,6 +5,32 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Golden complete base (Phase 2: B)
+
+- Golden .NET presets (`dotnet-clean-vue`, `dotnet-clean-react`,
+  `dotnet-clean-api`) now generate a complete base instead of a minimal
+  slice: EF Core DbContext with repository/unit-of-work boundaries,
+  shipped initial migrations for PostgreSQL and SQLite, `--migrate` /
+  `--seed` / `--migrate-and-run` commands, optional seed admin from
+  environment variables (no default admin password), and JWT
+  register/login/me with BCrypt password hashing and protected product
+  creation. CORS origins, database provider/connection string, and JWT
+  settings are environment-driven; the API fails fast without a
+  32+ character `JWT_KEY`.
+- Golden Vue/React frontends ship router + route guards, login/register/
+  dashboard pages with form validation, token storage, an authenticated
+  API client, loading/error/empty states, strict TypeScript (6.x line for
+  vue-tsc/typescript-eslint compatibility), ESLint, Prettier, and Vitest
+  tests. Generated projects include backend xUnit integration tests
+  (auth flow on SQLite), a GitHub Actions CI workflow, `.editorconfig`,
+  app Dockerfiles, full-stack Docker Compose with a migrate init
+  service, honest `.env.example`/README quickstart, basic
+  `AGENTS.md`/`CLAUDE.md`, and `git init`.
+- Scaffold-matrix CI now verifies the golden base end to end: install,
+  frontend lint/format/tests/build, backend build/tests, EF migration +
+  seed, and register/login/me/protected-product against SQLite.
+  Experimental Node/FastAPI presets are unchanged and remain frozen.
+
 ### Golden-path narrowing (Phase 1: D-lite + A foundations)
 
 - New golden preset `dotnet-clean-vue`; golden presets are
