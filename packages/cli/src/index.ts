@@ -1,4 +1,3 @@
-import path from 'node:path';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { Command } from 'commander';
@@ -55,14 +54,40 @@ export async function run() {
   const options = program.opts();
   const rawArgName = program.args[0];
 
+  const hasSelectionFlags =
+    options.backend !== undefined ||
+    options.arch !== undefined ||
+    options.frontend !== undefined ||
+    options.database !== undefined ||
+    options.db !== undefined;
+
   if (options.dryRun) {
     const { executeDryRun, formatPlanText } = await import('./engine/index.js');
-    const plan = executeDryRun({ preset: options.preset, name: rawArgName });
+    const plan = executeDryRun({
+      preset: options.preset,
+      name: rawArgName,
+      backend: options.backend,
+      arch: options.arch,
+      frontend: options.frontend,
+      database: options.database,
+      db: options.db,
+      packageManager: options.packageManager,
+      pm: options.pm,
+    });
     console.log(formatPlanText(plan));
     return;
   }
 
-  if (options.preset && !options.dryRun) {
+  if (options.preset) {
+    if (hasSelectionFlags) {
+      console.error(
+        pc.red(
+          'Cannot combine --preset with selection options (--backend, --arch, --frontend, --database). ' +
+            'Choose a preset or explicit selections, not both.',
+        ),
+      );
+      process.exit(1);
+    }
     const { scaffoldStack, BUILTIN_PRESETS } = await import('./engine/index.js');
     const preset = BUILTIN_PRESETS[options.preset];
     if (!preset) {
@@ -70,8 +95,27 @@ export async function run() {
       process.exit(1);
     }
     const projectName = rawArgName || 'my-p-app';
-    const targetDir = path.resolve(process.cwd(), projectName);
-    await scaffoldStack({ ...preset, project: { ...preset.project, name: projectName } }, targetDir);
+    const nameValidationError = validateProjectName(projectName);
+    if (nameValidationError) {
+      throw new Error(nameValidationError);
+    }
+    const targetDir = resolveProjectTarget(process.cwd(), projectName);
+    assertTargetDirectoryIsAvailable(targetDir);
+    const packageManager = options.packageManager || options.pm;
+    if (packageManager && !['pnpm', 'npm', 'bun'].includes(packageManager)) {
+      throw new Error(`Unsupported package manager: ${packageManager}`);
+    }
+    await scaffoldStack(
+      {
+        ...preset,
+        project: {
+          ...preset.project,
+          name: projectName,
+          packageManager: packageManager || preset.project.packageManager,
+        },
+      },
+      targetDir,
+    );
     p.outro(pc.green(`Successfully scaffolded v3 preset "${options.preset}" at ${targetDir}`));
     return;
   }

@@ -1,6 +1,8 @@
 # Command reference
 
-This is the current v2 interface implemented by `@thienhn/create-template`.
+This is the interface implemented by `@thienhn/create-template` 3.0.0. The
+default flow uses the v2 selection surface; `--preset` and `--dry-run` use
+the separate v3 capability engine.
 
 ```text
 npx @thienhn/create-template [project-name] [options]
@@ -17,6 +19,8 @@ npx @thienhn/create-template [project-name] [options]
 | `--db <type>` | `postgres`, `mysql`, `sqlite`, `none` | Alias for `--database`. |
 | `-p, --package-manager <pm>` | `pnpm`, `npm`, `bun` | Selects the generated JavaScript workspace package manager. |
 | `--pm <pm>` | `pnpm`, `npm`, `bun` | Shorthand for `--package-manager`. |
+| `--preset <name>` | `dotnet-clean-react`, `node-fastify-clean-vue`, `fastapi-modular-react`, `dotnet-clean-api`, `node-express-clean-next`, `fastapi-modular-nuxt` | Scaffolds a built-in v3 preset instead of the default flow. Cannot be combined with `--backend`, `--arch`, `--frontend`, or `--database`. The project name and target directory are validated exactly as in the default flow. |
+| `--dry-run` | none | Prints the v3 execution plan without writing files. With `--preset` it plans that preset; with selection flags it plans the equivalent v3 stack or errors clearly where no faithful mapping exists; bare `--dry-run` plans `dotnet-clean-react`. |
 | `--offline` | none | Uses vendored blueprints and skips remote generator downloads. |
 | `--no-ai` | none | Skips AI skill and MCP setup. |
 | `-y, --yes` | none | Uses defaults and skips the interactive questionnaire. |
@@ -35,4 +39,4 @@ npx @thienhn/create-template my-app --backend node --arch blank --frontend react
 npx @thienhn/create-template my-app --offline --no-ai --yes
 ```
 
-Selectable options are not equivalent to production verification. Review the [current v2 compatibility contract](compatibility.md).
+Selectable options are not equivalent to production verification. Review the [default-flow (v2) compatibility contract](compatibility.md).

@@ -5,6 +5,28 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Fixed
+
+- Preset scaffolding (`--preset`) now applies the same project-name
+  validation, target-directory resolution, and non-empty-target refusal as
+  the default flow; the v3 engine additionally refuses non-empty targets and
+  scaffold paths that escape the target directory.
+- `--dry-run` now respects `--backend`, `--arch`, `--frontend`,
+  `--database`/`--db`, and `--package-manager`/`--pm` selection flags instead
+  of silently planning the default preset, and errors clearly for
+  combinations with no faithful v3 mapping or for `--preset` combined with
+  selection flags. A bare `--dry-run` still plans `dotnet-clean-react`.
+
+### Changed
+
+- Documentation now states one consistent version story for CLI 3.0.0: the
+  v3 preset/dry-run capability engine (six built-in presets) is shipped as a
+  separate surface, while the default interactive/non-interactive flow
+  remains the v2 selection surface (.NET 8 templates,
+  PostgreSQL/MySQL/SQLite/none, Vue 3/React/Next.js/Nuxt 3, no API-only
+  frontend). SQL Server, MongoDB, and API-only mode are not default-flow
+  options; MongoDB and API-only appear only inside specific presets.
+
 ## 2.1.0 - 2026-09-16
 
 ### Added
