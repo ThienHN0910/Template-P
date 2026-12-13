@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execa } from 'execa';
 import { ProjectConfig } from '../types.js';
+import { pinnedNpxSpec, warnUpstreamFallback } from '../upstream.js';
 
 export async function installDynamicSkills(config: ProjectConfig, templatesDir: string): Promise<void> {
   const { targetDir, ai } = config;
@@ -31,9 +32,13 @@ export async function installDynamicSkills(config: ProjectConfig, templatesDir: 
     if (pkg.includes('/')) {
       // GitHub repo package (e.g. mattpocock/skills)
       let onlineSuccess = false;
+      const fallback =
+        pkg === 'mattpocock/skills'
+          ? 'using the bundled Pocock skills instead'
+          : `no bundled fallback exists for ${pkg}, so those skills may be missing`;
       if (!config.offline) {
         try {
-          await execa('npx', ['skills@latest', 'add', pkg, '--agent', agentParam, '--all', '--copy', '-y'], {
+          await execa('npx', [pinnedNpxSpec('skills'), 'add', pkg, '--agent', agentParam, '--all', '--copy', '-y'], {
             cwd: targetDir,
             timeout: 25000,
             stdio: 'pipe',
@@ -41,7 +46,10 @@ export async function installDynamicSkills(config: ProjectConfig, templatesDir: 
           onlineSuccess = true;
         } catch {
           onlineSuccess = false;
+          warnUpstreamFallback(pinnedNpxSpec('skills'), 'failed', fallback);
         }
+      } else {
+        warnUpstreamFallback(pinnedNpxSpec('skills'), 'offline', fallback);
       }
 
       // Offline Fallback / Ensure all Pocock skills are present in selected agent dirs

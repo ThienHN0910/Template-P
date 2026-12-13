@@ -10,8 +10,8 @@ export function getDotnetEfSqlServerOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
   </ItemGroup>
 </Project>
 `;

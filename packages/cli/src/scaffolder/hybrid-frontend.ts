@@ -4,9 +4,26 @@ import path from 'node:path';
 import { execa } from 'execa';
 import { ProjectConfig } from '../types.js';
 import { renderVueI18nModule } from './locales/vue.js';
+import { pinnedNpxSpec, warnUpstreamFallback } from '../upstream.js';
 
 export function shouldUseUpstreamGenerator(config: ProjectConfig): boolean {
   return !config.offline;
+}
+
+async function copyBundledFrontendTemplate(
+  templatesDir: string,
+  templateName: string,
+  frontendDest: string
+): Promise<void> {
+  const source = path.join(templatesDir, 'frontend', templateName);
+  if (!fs.existsSync(source)) {
+    throw new Error(
+      `Bundled frontend template not found: ${source}. ` +
+        'The CLI package appears to be missing its templates directory; ' +
+        'reinstall @thienhn/create-template or run the build template sync step.'
+    );
+  }
+  await fsp.cp(source, frontendDest, { recursive: true });
 }
 
 export async function scaffoldHybridFrontend(
@@ -22,7 +39,7 @@ export async function scaffoldHybridFrontend(
   let usedUpstream = false;
 
   if (frontend.type === 'vue3') {
-    // 1. Try Upstream Official create-vue@latest
+    // 1. Try the pinned upstream create-vue release
     const flags = ['frontend', '--force'];
     if (frontend.features.typescript) flags.push('--ts');
     if (frontend.features.router) flags.push('--router');
@@ -38,7 +55,7 @@ export async function scaffoldHybridFrontend(
 
     if (shouldUseUpstreamGenerator(config)) {
       try {
-        await execa('npx', ['create-vue@latest', ...flags], {
+        await execa('npx', [pinnedNpxSpec('create-vue'), ...flags], {
           cwd: appsDir,
           timeout: 25000,
           stdio: 'pipe',
@@ -46,15 +63,23 @@ export async function scaffoldHybridFrontend(
         usedUpstream = true;
       } catch {
         usedUpstream = false;
+        warnUpstreamFallback(
+          pinnedNpxSpec('create-vue'),
+          'failed',
+          'using the bundled vue3-vite template instead'
+        );
       }
+    } else {
+      warnUpstreamFallback(
+        pinnedNpxSpec('create-vue'),
+        'offline',
+        'using the bundled vue3-vite template instead'
+      );
     }
 
     if (!usedUpstream) {
       // Offline fallback
-      const fallbackSource = path.join(templatesDir, 'frontend', 'vue3-vite');
-      if (fs.existsSync(fallbackSource)) {
-        await fsp.cp(fallbackSource, frontendDest, { recursive: true });
-      }
+      await copyBundledFrontendTemplate(templatesDir, 'vue3-vite', frontendDest);
     }
 
     // 2. Layer Custom Additions (Theme, i18n, SCSS, API Client & Proxy, Showcase App.vue)
@@ -71,7 +96,7 @@ export async function scaffoldHybridFrontend(
         await execa(
           'npx',
           [
-            'create-next-app@latest',
+            pinnedNpxSpec('create-next-app'),
             'frontend',
             '--typescript',
             '--eslint',
@@ -94,27 +119,29 @@ export async function scaffoldHybridFrontend(
         usedUpstream = true;
       } catch {
         usedUpstream = false;
+        warnUpstreamFallback(
+          pinnedNpxSpec('create-next-app'),
+          'failed',
+          'using the bundled nextjs-app template instead'
+        );
       }
+    } else {
+      warnUpstreamFallback(
+        pinnedNpxSpec('create-next-app'),
+        'offline',
+        'using the bundled nextjs-app template instead'
+      );
     }
 
     if (!usedUpstream) {
-      const fallbackSource = path.join(templatesDir, 'frontend', 'nextjs-app');
-      if (fs.existsSync(fallbackSource)) {
-        await fsp.cp(fallbackSource, frontendDest, { recursive: true });
-      }
+      await copyBundledFrontendTemplate(templatesDir, 'nextjs-app', frontendDest);
     }
 
     await layerNextCustomizations(frontendDest, bePort);
   } else if (frontend.type === 'react') {
-    const reactSource = path.join(templatesDir, 'frontend', 'react-vite');
-    if (fs.existsSync(reactSource)) {
-      await fsp.cp(reactSource, frontendDest, { recursive: true });
-    }
+    await copyBundledFrontendTemplate(templatesDir, 'react-vite', frontendDest);
   } else if (frontend.type === 'nuxt3') {
-    const nuxtSource = path.join(templatesDir, 'frontend', 'nuxt3-app');
-    if (fs.existsSync(nuxtSource)) {
-      await fsp.cp(nuxtSource, frontendDest, { recursive: true });
-    }
+    await copyBundledFrontendTemplate(templatesDir, 'nuxt3-app', frontendDest);
   }
 }
 

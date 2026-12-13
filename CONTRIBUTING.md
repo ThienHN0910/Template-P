@@ -37,6 +37,25 @@ node ./packages/cli/bin/create-template.js my-test-app --backend dotnet --arch w
 
 Read the [verification guide](docs/contributing/verification.md) before submitting a change. The [current v2 compatibility contract](docs/reference/compatibility.md) defines the difference between offered and full-matrix-verified combinations.
 
+Before opening a pull request, run the full verification suite:
+
+```bash
+pnpm check:content
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+`pnpm verify` runs all four in sequence. Note that a few CLI tests shell out to the .NET SDK; without it installed those tests fail locally with `spawn dotnet ENOENT`, which CI covers. New files must be `git add`ed before `pnpm test`, because the content-policy test compares files on disk with files tracked by Git.
+
+## Adding a preset or capability
+
+Presets are data, capabilities are code. In outline:
+
+1. **Preset:** add the stack configuration to `packages/cli/src/engine/configuration/presets.ts`, using only capabilities the engine already knows. Add it to the preset table in `README.md` and `packages/cli/README.md`, and extend the dry-run and preset-output tests so the new preset is planned and scaffolded in CI.
+2. **Capability** (a new backend, frontend, database, or architecture option): this touches the engine registry, resolver, planner, and composer layers under `packages/cli/src/engine/`, plus the generated templates. Open a feature-request issue first so the support claim and verification path can be agreed before code is written, as described in [SUPPORT.md](SUPPORT.md).
+3. Keep the two CLI surfaces honest: an option that exists only inside a preset must not be documented as available in the default flow, and vice versa. Update `README.md`, the command reference, and the compatibility contract in the same change.
+
 ## Branches and commits
 
 Use Conventional Commits:

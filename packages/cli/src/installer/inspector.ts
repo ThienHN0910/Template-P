@@ -1,5 +1,6 @@
 import { execa } from 'execa';
 import { BackendType } from '../types.js';
+import { createInstallerCommand, InstallerCommand } from './installer-command.js';
 
 export interface ToolCheckResult {
   tool: string;
@@ -8,9 +9,9 @@ export interface ToolCheckResult {
   requiredFor: string;
   downloadUrl: string;
   installerCommand: {
-    win32: string;
-    darwin: string;
-    linux: string;
+    win32: InstallerCommand;
+    darwin: InstallerCommand;
+    linux: InstallerCommand;
   };
 }
 
@@ -36,9 +37,12 @@ export async function inspectEnvironment(backend: BackendType): Promise<ToolChec
       requiredFor: 'CLI orchestrator and Frontend builds',
       downloadUrl: 'https://nodejs.org/en/download/',
       installerCommand: {
-        win32: 'winget install OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements',
-        darwin: 'brew install node',
-        linux: 'sudo apt update && sudo apt install -y nodejs npm',
+        win32: createInstallerCommand([{ file: 'winget', args: ['install', 'OpenJS.NodeJS.LTS', '--accept-package-agreements', '--accept-source-agreements'] }]),
+        darwin: createInstallerCommand([{ file: 'brew', args: ['install', 'node'] }]),
+        linux: createInstallerCommand([
+          { file: 'sudo', args: ['apt', 'update'] },
+          { file: 'sudo', args: ['apt', 'install', '-y', 'nodejs', 'npm'] },
+        ]),
       },
     });
   }
@@ -52,9 +56,12 @@ export async function inspectEnvironment(backend: BackendType): Promise<ToolChec
       requiredFor: '.NET 8 C# Backend compilation & running',
       downloadUrl: 'https://dotnet.microsoft.com/en-us/download/dotnet/8.0',
       installerCommand: {
-        win32: 'winget install Microsoft.DotNet.SDK.8 --accept-package-agreements --accept-source-agreements',
-        darwin: 'brew install dotnet-sdk',
-        linux: 'sudo apt update && sudo apt install -y dotnet-sdk-8.0',
+        win32: createInstallerCommand([{ file: 'winget', args: ['install', 'Microsoft.DotNet.SDK.8', '--accept-package-agreements', '--accept-source-agreements'] }]),
+        darwin: createInstallerCommand([{ file: 'brew', args: ['install', 'dotnet-sdk'] }]),
+        linux: createInstallerCommand([
+          { file: 'sudo', args: ['apt', 'update'] },
+          { file: 'sudo', args: ['apt', 'install', '-y', 'dotnet-sdk-8.0'] },
+        ]),
       },
     });
   } else if (backend === 'fastapi') {
@@ -69,9 +76,12 @@ export async function inspectEnvironment(backend: BackendType): Promise<ToolChec
       requiredFor: 'FastAPI Python Backend execution & dependencies',
       downloadUrl: 'https://www.python.org/downloads/',
       installerCommand: {
-        win32: 'winget install Python.Python.3.11 --accept-package-agreements --accept-source-agreements',
-        darwin: 'brew install python@3.11',
-        linux: 'sudo apt update && sudo apt install -y python3 python3-pip python3-venv',
+        win32: createInstallerCommand([{ file: 'winget', args: ['install', 'Python.Python.3.11', '--accept-package-agreements', '--accept-source-agreements'] }]),
+        darwin: createInstallerCommand([{ file: 'brew', args: ['install', 'python@3.11'] }]),
+        linux: createInstallerCommand([
+          { file: 'sudo', args: ['apt', 'update'] },
+          { file: 'sudo', args: ['apt', 'install', '-y', 'python3', 'python3-pip', 'python3-venv'] },
+        ]),
       },
     });
   }

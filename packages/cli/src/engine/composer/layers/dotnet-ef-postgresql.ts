@@ -10,8 +10,8 @@ export function getDotnetEfPostgresqlOperations(): FileOperation[] {
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\\Application\\Application.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 </Project>
 `;

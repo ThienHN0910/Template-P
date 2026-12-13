@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { StackConfiguration } from './configuration/schema.js';
@@ -11,6 +12,7 @@ import { getDotnetEfSqlServerOperations } from './composer/layers/dotnet-ef-sqls
 import { getDotnetEfMySqlOperations } from './composer/layers/dotnet-ef-mysql.js';
 import { getDotnetEfSqliteOperations } from './composer/layers/dotnet-ef-sqlite.js';
 import { getDotnetMongoDbOperations } from './composer/layers/dotnet-mongodb.js';
+import { getDotnetInMemoryOperations } from './composer/layers/dotnet-inmemory.js';
 import { getNodePrismaOperations } from './composer/layers/node-prisma.js';
 import { getNodeMongoOperations } from './composer/layers/node-mongodb.js';
 import { getPythonSqlAlchemyOperations } from './composer/layers/python-sqlalchemy.js';
@@ -20,11 +22,51 @@ import { getReactViteOperations } from './composer/layers/react-vite.js';
 import { getVueViteOperations } from './composer/layers/vue-vite.js';
 import { getNextAppOperations } from './composer/layers/next-app.js';
 import { getNuxtAppOperations } from './composer/layers/nuxt-app.js';
+import { getNodeBackendOperations } from './composer/layers/node-backend.js';
+import { getPythonBackendOperations } from './composer/layers/python-backend.js';
 import type { FileOperation } from './composer/operations.js';
 import { applyOperations } from './composer/operations.js';
 import { VirtualFileSystem } from './composer/virtual-fs.js';
 
+
+/**
+ * Defense in depth for direct scaffoldStack callers: never write into a
+ * non-empty existing directory. The CLI preset path performs the same check
+ * (plus project-name validation) before calling this function.
+ */
+export function assertScaffoldTargetIsAvailable(targetDir: string): void {
+  if (!fs.existsSync(targetDir)) {
+    return;
+  }
+  const targetStat = fs.lstatSync(targetDir);
+  if (targetStat.isSymbolicLink()) {
+    throw new Error(`Target path is a symbolic link and will not be followed: ${targetDir}`);
+  }
+  if (!targetStat.isDirectory()) {
+    throw new Error(`Target path already exists and is not a directory: ${targetDir}`);
+  }
+
+  if (fs.readdirSync(targetDir).length > 0) {
+    throw new Error(`Target directory already exists and is not empty: ${targetDir}`);
+  }
+}
+
+/** Resolve a scaffold-relative path, rejecting anything outside targetDir. */
+export function resolveScaffoldPath(targetDir: string, relativePath: string): string {
+  if (path.isAbsolute(relativePath)) {
+    throw new Error(`Scaffold path must be relative to the target directory: ${relativePath}`);
+  }
+  const target = path.resolve(targetDir);
+  const fullPath = path.resolve(target, relativePath);
+  const relative = path.relative(target, fullPath);
+  if (relative.length === 0 || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw new Error(`Scaffold path escapes the target directory: ${relativePath}`);
+  }
+  return fullPath;
+}
+
 export async function scaffoldStack(config: StackConfiguration, targetDir: string): Promise<void> {
+  assertScaffoldTargetIsAvailable(targetDir);
   const normalizedConfig = normalizeConfiguration(config);
   const normalizedConfigWithDb = normalizedConfig as typeof normalizedConfig & { database?: string };
   normalizedConfigWithDb.database = normalizedConfigWithDb.database ?? normalizedConfig.persistence?.database;
@@ -41,12 +83,20 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
       normalizedConfig.project.packageManager,
       normalizedConfigWithDb.database,
       normalizedConfig.frontend.framework,
+      normalizedConfig.backend.runtime,
     ),
   );
 
   // Backend
   if (resolution.resolvedIds.includes('backend/aspnet-core') && resolution.resolvedIds.includes('architecture/clean')) {
     operations.push(...getDotnetCleanOperations(normalizedConfig.project.name));
+  }
+
+  // Runnable backend entry (Node/Python presets previously had none)
+  if (normalizedConfig.backend.runtime === 'node') {
+    operations.push(...getNodeBackendOperations(normalizedConfig.backend.framework));
+  } else if (normalizedConfig.backend.runtime === 'python') {
+    operations.push(...getPythonBackendOperations(normalizedConfigWithDb.database ?? 'postgresql'));
   }
 
   // Database / Data Access Layer Dispatch
@@ -61,6 +111,10 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
       operations.push(...getDotnetEfSqliteOperations());
     } else if (resolution.resolvedIds.includes('database/mongodb')) {
       operations.push(...getDotnetMongoDbOperations());
+    } else if (resolution.resolvedIds.includes('architecture/clean')) {
+      // No database selected: the API still references Infrastructure,
+      // so emit the in-memory persistence layer to keep it buildable.
+      operations.push(...getDotnetInMemoryOperations());
     }
   } else if (normalizedConfig.backend.runtime === 'node') {
     if (resolution.resolvedIds.includes('database/postgresql')) {
@@ -91,16 +145,16 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
   // Client & Frontend
   if (resolution.resolvedIds.includes('frontend/react')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getReactViteOperations());
+    operations.push(...getReactViteOperations(normalizedConfig.project.packageManager));
   } else if (resolution.resolvedIds.includes('frontend/vue')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getVueViteOperations());
+    operations.push(...getVueViteOperations(normalizedConfig.project.packageManager));
   } else if (resolution.resolvedIds.includes('frontend/next')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getNextAppOperations());
+    operations.push(...getNextAppOperations(normalizedConfig.project.packageManager));
   } else if (resolution.resolvedIds.includes('frontend/nuxt')) {
     operations.push(...getOpenApiClientOperations());
-    operations.push(...getNuxtAppOperations());
+    operations.push(...getNuxtAppOperations(normalizedConfig.project.packageManager));
   }
 
   // Manifest & Config
@@ -119,9 +173,14 @@ export async function scaffoldStack(config: StackConfiguration, targetDir: strin
   const vfs = new VirtualFileSystem();
   applyOperations(vfs, operations);
 
+  // Validate every destination stays inside targetDir before writing any file.
+  const writes = [...vfs.entries()].map(([relPath, content]) => ({
+    fullPath: resolveScaffoldPath(targetDir, relPath),
+    content,
+  }));
+
   // Write to disk
-  for (const [relPath, content] of vfs.entries()) {
-    const fullPath = path.join(targetDir, relPath);
+  for (const { fullPath, content } of writes) {
     await fsp.mkdir(path.dirname(fullPath), { recursive: true });
     await fsp.writeFile(fullPath, content, 'utf8');
   }

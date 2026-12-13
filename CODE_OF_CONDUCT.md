@@ -28,6 +28,10 @@ Examples of unacceptable behavior include:
 
 Community leaders are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.
 
+## Enforcement
+
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainer, [@ThienHN0910](https://github.com/ThienHN0910), through GitHub: open an issue in this repository for public matters, or use GitHub's private reporting channels for sensitive reports. All complaints will be reviewed and investigated promptly and fairly, and the maintainer is obligated to respect the privacy and security of the reporter.
+
 ## Scope
 
 This Code of Conduct applies within all community spaces, and also applies when an individual is officially representing the community in public spaces.

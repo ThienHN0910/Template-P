@@ -1,7 +1,6 @@
-import path from 'node:path';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import {
   promptProjectName,
   promptPackageManager,
@@ -25,28 +24,49 @@ import {
   IdeChoice,
 } from './types.js';
 import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProjectName } from './project-target.js';
+import { CLI_VERSION } from './version.js';
+import { resolveAliasedOption } from './cli-options.js';
 
 export async function run() {
   // Handle graceful Ctrl+C
   process.on('SIGINT', () => {
     p.cancel(pc.yellow('Operation cancelled by user.'));
-    process.exit(0);
+    process.exit(130);
   });
 
   const program = new Command();
   program
     .name('create-template')
     .description('Universal Fullstack CLI Scaffolder & GitHub Template Engine')
+    .version(CLI_VERSION, '-v, --version', 'Print the CLI version')
     .argument('[project-name]', 'Name of the project directory')
-    .option('-b, --backend <type>', 'Backend framework (dotnet, node, fastapi)')
-    .option('-a, --arch <architecture>', 'Backend architecture (webapi-ddd, webapi-mvc, express-ddd, fastify-clean, modular, blank)')
-    .option('-f, --frontend <type>', 'Frontend framework (vue3, react, nextjs, nuxt3)')
-    .option('-d, --database <type>', 'Database (postgres, mysql, sqlite, none)')
-    .option('--db <type>', 'Database alias (postgres, mysql, sqlite, none)')
-    .option('-p, --package-manager <pm>', 'Package manager (pnpm, npm, bun)')
-    .option('--pm <pm>', 'Package manager shorthand')
+    .addOption(new Option('-b, --backend <type>', 'Backend framework').choices(['dotnet', 'node', 'fastapi']))
+    .addOption(
+      new Option('-a, --arch <architecture>', 'Backend architecture').choices([
+        'webapi-ddd',
+        'webapi-mvc',
+        'express-ddd',
+        'fastify-clean',
+        'modular',
+        'blank',
+      ]),
+    )
+    .addOption(new Option('-f, --frontend <type>', 'Frontend framework').choices(['vue3', 'react', 'nextjs', 'nuxt3']))
+    .addOption(new Option('-d, --database <type>', 'Database').choices(['postgres', 'mysql', 'sqlite', 'none']))
+    .addOption(new Option('--db <type>', 'Database alias').choices(['postgres', 'mysql', 'sqlite', 'none']))
+    .addOption(new Option('-p, --package-manager <pm>', 'Package manager').choices(['pnpm', 'npm', 'bun']))
+    .addOption(new Option('--pm <pm>', 'Package manager shorthand').choices(['pnpm', 'npm', 'bun']))
     .option('--dry-run', 'Generate execution plan without writing files to disk', false)
-    .option('--preset <presetName>', 'Use a built-in v3 stack preset')
+    .addOption(
+      new Option('--preset <presetName>', 'Use a built-in v3 stack preset').choices([
+        'dotnet-clean-react',
+        'node-fastify-clean-vue',
+        'fastapi-modular-react',
+        'dotnet-clean-api',
+        'node-express-clean-next',
+        'fastapi-modular-nuxt',
+      ]),
+    )
     .option('--offline', 'Use vendored blueprints and skip remote generator downloads', false)
     .option('--no-ai', 'Skip AI skill and MCP setup')
     .option('-y, --yes', 'Use defaults and skip interactive questionnaire', false)
@@ -54,15 +74,48 @@ export async function run() {
 
   const options = program.opts();
   const rawArgName = program.args[0];
+  // Alias flags must agree; conflicting values are an error, never a
+  // silent pick (applies to dry-run, preset, and default flows alike).
+  const databaseOption = resolveAliasedOption(options.database, options.db, '--database', '--db');
+  const packageManagerOption = resolveAliasedOption(
+    options.packageManager,
+    options.pm,
+    '--package-manager',
+    '--pm',
+  );
+
+  const hasSelectionFlags =
+    options.backend !== undefined ||
+    options.arch !== undefined ||
+    options.frontend !== undefined ||
+    options.database !== undefined ||
+    options.db !== undefined;
 
   if (options.dryRun) {
     const { executeDryRun, formatPlanText } = await import('./engine/index.js');
-    const plan = executeDryRun({ preset: options.preset, name: rawArgName });
+    const plan = executeDryRun({
+      preset: options.preset,
+      name: rawArgName,
+      backend: options.backend,
+      arch: options.arch,
+      frontend: options.frontend,
+      database: databaseOption,
+      packageManager: packageManagerOption,
+    });
     console.log(formatPlanText(plan));
     return;
   }
 
-  if (options.preset && !options.dryRun) {
+  if (options.preset) {
+    if (hasSelectionFlags) {
+      console.error(
+        pc.red(
+          'Cannot combine --preset with selection options (--backend, --arch, --frontend, --database). ' +
+            'Choose a preset or explicit selections, not both.',
+        ),
+      );
+      process.exit(1);
+    }
     const { scaffoldStack, BUILTIN_PRESETS } = await import('./engine/index.js');
     const preset = BUILTIN_PRESETS[options.preset];
     if (!preset) {
@@ -70,23 +123,56 @@ export async function run() {
       process.exit(1);
     }
     const projectName = rawArgName || 'my-p-app';
-    const targetDir = path.resolve(process.cwd(), projectName);
-    await scaffoldStack({ ...preset, project: { ...preset.project, name: projectName } }, targetDir);
+    const nameValidationError = validateProjectName(projectName);
+    if (nameValidationError) {
+      throw new Error(nameValidationError);
+    }
+    const targetDir = resolveProjectTarget(process.cwd(), projectName);
+    assertTargetDirectoryIsAvailable(targetDir);
+    const packageManager = packageManagerOption;
+    if (packageManager && !['pnpm', 'npm', 'bun'].includes(packageManager)) {
+      throw new Error(`Unsupported package manager: ${packageManager}`);
+    }
+    if (options.offline) {
+      p.log.info(pc.dim('Presets are generated from bundled blueprints; no downloads are needed.'));
+    }
+    if (options.ai === false) {
+      p.log.info(pc.dim('Presets do not include AI skills or MCP setup; --no-ai has no effect here.'));
+    }
+    await scaffoldStack(
+      {
+        ...preset,
+        project: {
+          ...preset.project,
+          name: projectName,
+          packageManager: packageManager || preset.project.packageManager,
+        },
+      },
+      targetDir,
+    );
     p.outro(pc.green(`Successfully scaffolded v3 preset "${options.preset}" at ${targetDir}`));
     return;
   }
 
-  console.clear();
+  if (process.stdout.isTTY) {
+    console.clear();
+  }
   p.intro(pc.bgCyan(pc.black(' CREATE-TEMPLATE ')) + pc.bold(' Universal Fullstack & AI Agent Scaffolder'));
 
   let projectName = rawArgName || 'my-p-app';
-  let packageManager: PackageManager = (options.packageManager as PackageManager) || (options.pm as PackageManager) || 'pnpm';
+  let packageManager: PackageManager = (packageManagerOption as PackageManager) || 'pnpm';
+  const backendType = (options.backend as BackendType) || 'dotnet';
+  const defaultArchByBackend: Record<BackendType, string> = {
+    dotnet: 'webapi-ddd',
+    node: 'fastify-clean',
+    fastapi: 'modular',
+  };
   let backend = {
-    type: (options.backend as BackendType) || 'dotnet',
-    architecture: options.arch || 'webapi-ddd',
+    type: backendType,
+    architecture: options.arch || defaultArchByBackend[backendType],
     version: '8.0',
   };
-  let database: DatabaseChoice = (options.database as DatabaseChoice) || (options.db as DatabaseChoice) || 'postgres';
+  let database: DatabaseChoice = (databaseOption as DatabaseChoice) || 'postgres';
   let frontend: { type: FrontendType; features: FrontendFeatures } = {
     type: (options.frontend as FrontendType) || 'vue3',
     features: {
@@ -109,7 +195,9 @@ export async function run() {
     mcp: true,
   };
 
-  const isInteractive = !options.yes && process.stdin.isTTY;
+  // Explicit selection flags mean scripted use: honor them with defaults
+  // for the rest instead of opening prompts that would ignore the flags.
+  const isInteractive = !options.yes && !hasSelectionFlags && process.stdin.isTTY;
 
   if (isInteractive) {
     // 1. Project Name
@@ -188,9 +276,9 @@ export async function run() {
   try {
     await scaffoldProject(config);
     scaffoldSpinner.stop(pc.green('Project assembled successfully.'));
-  } catch (err: any) {
+  } catch (err: unknown) {
     scaffoldSpinner.stop(pc.red('Scaffolding failed.'));
-    p.log.error(err.message || String(err));
+    p.log.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }
 
@@ -220,6 +308,9 @@ export async function run() {
 }
 
 run().catch((err) => {
-  console.error(err);
+  console.error(pc.red(`Error: ${err instanceof Error ? err.message : String(err)}`));
+  if (process.env.CREATE_TEMPLATE_DEBUG) {
+    console.error(err);
+  }
   process.exit(1);
 });

@@ -2,14 +2,14 @@ import type { VirtualFileSystem } from './virtual-fs.js';
 
 export type FileOperation =
   | { kind: 'createFile'; path: string; content: string }
-  | { kind: 'mergeJson'; path: string; data: Record<string, any> };
+  | { kind: 'mergeJson'; path: string; data: Record<string, unknown> };
 
 export function applyOperations(vfs: VirtualFileSystem, operations: FileOperation[]): void {
   for (const op of operations) {
     if (op.kind === 'createFile') {
       vfs.writeFile(op.path, op.content);
     } else if (op.kind === 'mergeJson') {
-      let existing: Record<string, any> = {};
+      let existing: Record<string, unknown> = {};
       if (vfs.exists(op.path)) {
         try {
           existing = JSON.parse(vfs.readText(op.path));
@@ -24,17 +24,19 @@ export function applyOperations(vfs: VirtualFileSystem, operations: FileOperatio
   }
 }
 
-function deepMerge(target: any, source: any): any {
-  if (typeof target !== 'object' || target === null || typeof source !== 'object' || source === null) {
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function deepMerge(target: unknown, source: unknown): unknown {
+  // Arrays and scalars replace wholesale; only plain objects merge.
+  // (Index-wise array merging would silently keep stale entries.)
+  if (!isPlainRecord(target) || !isPlainRecord(source)) {
     return source;
   }
-  const output = { ...target };
+  const output: Record<string, unknown> = { ...target };
   for (const key of Object.keys(source)) {
-    if (key in target && typeof target[key] === 'object' && typeof source[key] === 'object') {
-      output[key] = deepMerge(target[key], source[key]);
-    } else {
-      output[key] = source[key];
-    }
+    output[key] = key in target ? deepMerge(target[key], source[key]) : source[key];
   }
   return output;
 }

@@ -1,6 +1,6 @@
 import type { FileOperation } from '../operations.js';
 
-export function getReactViteOperations(): FileOperation[] {
+export function getReactViteOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
     name: '@project/frontend',
     version: '1.0.0',
@@ -12,7 +12,7 @@ export function getReactViteOperations(): FileOperation[] {
       preview: 'vite preview',
     },
     dependencies: {
-      '@project/api-client': 'workspace:*',
+      '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
       react: '^19.0.0',
       'react-dom': '^19.0.0',
     },

@@ -1,53 +1,66 @@
-# Template-P
+# @thienhn/create-template
 
-Template-P is the source repository for `@thienhn/create-template`, an interactive CLI and capability engine that scaffolds full-stack monorepos from verified blueprints and modular adapters.
+**Scaffold a full-stack monorepo in one command — .NET, Node.js, or FastAPI backends with React, Vue, Next.js, or Nuxt frontends.**
+
+[![npm version](https://img.shields.io/npm/v/%40thienhn%2Fcreate-template?style=flat-square&logo=npm)](https://www.npmjs.com/package/@thienhn/create-template)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.13-brightgreen?style=flat-square&logo=node.js)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://github.com/ThienHN0910/Template-P/blob/main/LICENSE)
+
+Interactive CLI that generates full-stack monorepos from bundled
+blueprints, with optional AI-agent skills and MCP configuration. Source,
+issues, and full documentation live in the
+[Template-P repository](https://github.com/ThienHN0910/Template-P),
+maintained by [@ThienHN0910](https://github.com/ThienHN0910).
 
 ## Quick start
 
-Node.js 22.13 or later is required (Node.js 24 recommended).
+Requires **Node.js 22.13 or later** (Node.js 24 recommended).
 
 ```bash
 npx @thienhn/create-template my-app
+cd my-app
 ```
 
-Run without a project name to choose it interactively.
+Run without a project name to choose everything interactively.
 
-## What the v3 CLI offers
+## Two surfaces in CLI 3.0.0
 
-The v3 CLI offers orthogonal full-stack capabilities:
+**Default flow** (interactive, or non-interactive with `--yes`) — the v2
+selection surface: .NET 8 templates, Node.js (Fastify/Express), and Python
+FastAPI backends; Vue 3, React, Next.js, and Nuxt 3 frontends (no API-only
+frontend); PostgreSQL, MySQL, SQLite, or no database (no SQL Server or
+MongoDB); pnpm, npm, or Bun.
 
-- Backends: .NET 10 LTS, Node.js 24 LTS (Fastify/Express), and Python 3.13 FastAPI.
-- Frontends: React 19 + Vite, Vue 3 + Vite, Next.js 15 App Router, Nuxt 3, or API-only mode (`none`).
-- Persistence: PostgreSQL, Microsoft SQL Server, MySQL, SQLite, MongoDB, or none.
-- Architectures: Clean Architecture / DDD, Modular Monolith, or Blank.
-- Package managers: pnpm, npm, and Bun.
+**Preset and dry-run engine** (`--preset`, `--dry-run`) — the v3 capability
+engine shipped in 3.0.0, with the six built-in presets below, including
+the options those presets actually use (for example .NET 10 generated
+backends, MongoDB in `node-express-clean-next`, and API-only `none` in
+`dotnet-clean-api`). Presets cannot be combined with `--backend`, `--arch`,
+`--frontend`, or `--database` selection flags.
 
-### Built-in Presets
+## Presets
 
-- `dotnet-clean-react`: .NET 10 Clean Architecture with PostgreSQL and React 19
-- `node-fastify-clean-vue`: Node.js Fastify Clean Architecture with PostgreSQL and Vue 3
-- `fastapi-modular-react`: Python FastAPI Modular Architecture with PostgreSQL and React 19
-- `dotnet-clean-api`: .NET 10 Clean Architecture API-only mode
-- `node-express-clean-next`: Node.js Express Clean Architecture with MongoDB and Next.js 15
-- `fastapi-modular-nuxt`: Python FastAPI Modular Architecture with SQLite and Nuxt 3
-
-## Verified compatibility
-
-Scaffold, install, and build CI evidence covers the combinations named in [`scaffold-matrix.yml`](https://github.com/ThienHN0910/Template-P/blob/main/.github/workflows/scaffold-matrix.yml) and the representative v3 preset matrix.
-
-Read the [compatibility contract](https://github.com/ThienHN0910/Template-P/blob/main/docs/reference/compatibility.md) for the complete evidence and stability boundary.
-
-## Interactive usage
+| Preset | Backend | Frontend | Database |
+| --- | --- | --- | --- |
+| `dotnet-clean-react` | .NET 10, Clean Architecture | React | PostgreSQL |
+| `node-fastify-clean-vue` | Node.js, Fastify, Clean Architecture | Vue 3 | PostgreSQL |
+| `fastapi-modular-react` | Python, FastAPI, Modular | React | PostgreSQL |
+| `dotnet-clean-api` | .NET 10, Clean Architecture | None (API only) | PostgreSQL |
+| `node-express-clean-next` | Node.js, Express, Clean Architecture | Next.js | MongoDB |
+| `fastapi-modular-nuxt` | Python, FastAPI, Modular | Nuxt 3 | SQLite |
 
 ```bash
+npx @thienhn/create-template my-app --preset node-fastify-clean-vue
+npx @thienhn/create-template my-app --dry-run --preset node-fastify-clean-vue
+```
+
+## Usage
+
+```bash
+# Interactive
 npx @thienhn/create-template
-```
 
-The terminal flow collects project name, package manager, backend runtime, architecture, database, frontend framework, and optional AI-tooling choices.
-
-## Non-interactive usage
-
-```bash
+# Non-interactive
 npx @thienhn/create-template my-app \
   --backend dotnet \
   --arch webapi-ddd \
@@ -55,27 +68,31 @@ npx @thienhn/create-template my-app \
   --database postgres \
   --package-manager pnpm \
   --yes
-```
 
-The [command reference](https://github.com/ThienHN0910/Template-P/blob/main/docs/reference/commands.md) documents every flag and preset option.
-
-## Trust and network boundaries
-
-To avoid upstream-generator and dynamic-skill downloads, use bundled blueprints with:
-
-```bash
+# Offline, without AI tooling
 npx @thienhn/create-template my-app --offline --no-ai --yes
 ```
 
-Remote integrations can change independently of this package. Review generated third-party output and configuration before production use.
+The [command reference](https://github.com/ThienHN0910/Template-P/blob/main/docs/reference/commands.md)
+documents every flag and preset option.
+
+## Trust and network boundaries
+
+`--offline --no-ai` scaffolds entirely from bundled blueprints, avoiding
+upstream-generator and dynamic-skill downloads. When the network is used,
+upstream generators are invoked at exact pinned versions, never a floating
+`latest` tag, and any fallback to a bundled template is reported, not
+silent. No telemetry is added to generated projects. Review generated
+third-party output and configuration before production use.
 
 ## Documentation
 
-The [repository documentation index](https://github.com/ThienHN0910/Template-P/blob/main/docs/README.md) includes installation, automation, command, and migration guides.
-
-## v3 architecture
-
-The [approved v3 capability architecture](https://github.com/ThienHN0910/Template-P/blob/main/docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) describes the verified capability engine and roadmap.
+- [Repository README](https://github.com/ThienHN0910/Template-P#readme)
+- [Documentation index](https://github.com/ThienHN0910/Template-P/blob/main/docs/README.md)
+- [Compatibility contract](https://github.com/ThienHN0910/Template-P/blob/main/docs/reference/compatibility.md)
+- [Contributing](https://github.com/ThienHN0910/Template-P/blob/main/CONTRIBUTING.md)
+- [Scaffold matrix workflow](https://github.com/ThienHN0910/Template-P/blob/main/.github/workflows/scaffold-matrix.yml) — CI evidence for generated combinations
+- [v3 capability architecture](https://github.com/ThienHN0910/Template-P/blob/main/docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) — preset/dry-run engine design; lifecycle commands remain planned
 
 ## License
 

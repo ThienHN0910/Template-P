@@ -1,6 +1,6 @@
 import type { FileOperation } from '../operations.js';
 
-export function getVueViteOperations(): FileOperation[] {
+export function getVueViteOperations(packageManager = 'pnpm'): FileOperation[] {
   const pkgJson = {
     name: '@project/frontend',
     version: '1.0.0',
@@ -12,7 +12,7 @@ export function getVueViteOperations(): FileOperation[] {
       preview: 'vite preview',
     },
     dependencies: {
-      '@project/api-client': 'workspace:*',
+      '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
       vue: '^3.5.13',
     },
     devDependencies: {

@@ -1,4 +1,4 @@
-# Current v2 compatibility contract
+# Default-flow (v2) compatibility contract
 
 The interactive CLI offers the combinations listed below. The automated contract is intentionally narrower than every upstream latest release: it verifies safe CLI input and generated root-workspace metadata. Full scaffold -> install -> build verification is required before a combination is described as production-verified.
 
@@ -14,7 +14,7 @@ The interactive CLI offers the combinations listed below. The automated contract
 | Offered frontend families | Vue, React, Next.js, Nuxt |
 | Offered databases | PostgreSQL, MySQL, SQLite, none |
 
-The CLI contract tests validate input rules and generated workspace metadata without network access. Upstream generators and dynamic-skill installation are integrations whose output can change; use them only with network access you trust.
+The CLI contract tests validate input rules and generated workspace metadata without network access. Upstream generators and dynamic-skill installation are integrations invoked at exact pinned versions (`create-vue@3.20261210.1`, `create-next-app@16.5.1`, `skills@1.10.1`, pinned in `packages/cli/src/upstream.ts`), never a floating `latest` tag. If one fails or is skipped offline, the CLI warns and names the bundled fallback it used. Use them only with network access you trust.
 
 ## Full scaffold, install, and build evidence
 
@@ -32,7 +32,7 @@ These are the only current combinations with the repository's full scaffold, ins
 
 - **Current and bundled:** the published CLI and vendored fallback blueprints.
 - **Verified by the full matrix:** only the combinations listed above.
-- **Experimental integration points:** remote `@latest` upstream generators and dynamically fetched skills.
-- **Planned:** the v3 support-tier and capability model in the [approved design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md); it is not shipped v2 behavior.
+- **Experimental integration points:** pinned remote upstream generators and dynamically fetched skills.
+- **Shipped separately:** the v3 preset/dry-run capability engine in CLI 3.0.0 (six built-in presets). It is not part of the default v2 selection surface above, and lifecycle commands from the [design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) remain planned.
 
 Generated projects record no telemetry. Consumers remain responsible for reviewing third-party code, credentials, and deployment settings before production use.

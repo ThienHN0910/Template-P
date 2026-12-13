@@ -5,6 +5,88 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+### Fixed (final hardening pass)
+
+- Conflicting alias flags (`--database` vs `--db`, `--package-manager` vs
+  `--pm`) now error instead of silently picking one; explicit selection
+  flags run non-interactively with defaults for the rest instead of opening
+  prompts that ignored them. `--preset --offline`/`--no-ai` now explain
+  themselves, Ctrl+C exits 130, and a target path that is a file is
+  reported as such.
+- Generated `docker-compose.yml` pins the pgAdmin/Adminer images instead of
+  `:latest`, drops the obsolete Compose `version` key, uses
+  `restart: unless-stopped`, and aligns PostgreSQL on 17-alpine with the
+  preset surface.
+- JSON merge operations replace arrays wholesale instead of merging them
+  index-wise, which could keep stale workspace entries.
+- CI and publish workflows now set up the .NET 10 SDK explicitly (the test
+  suite builds generated `net10.0` projects), CI verifies Node 22 and 24,
+  and workflows carry timeouts and concurrency guards.
+- Dependencies updated within their existing ranges: `@clack/prompts` 1.9,
+  `commander` 15.1, `execa` 10.2, `vitest` 5.1, `@types/node` 26.6.12.
+
+### Changed
+
+- Repository and npm package READMEs were rewritten as standard
+  open-source front pages: badges, feature list, preset table, usage
+  examples, generated-project structure, requirements, and contributor
+  sections. The npm README no longer overclaims v3 options (such as SQL
+  Server or API-only mode) as generally available; both READMEs state the
+  same v2/v3 surface split as the rest of the documentation.
+  `CONTRIBUTING.md` gained full verification commands and preset/capability
+  guidance, `SECURITY.md` a supported-versions table, and
+  `CODE_OF_CONDUCT.md` an enforcement contact.
+
+### Security
+
+- Upstream generators and skill tooling are now invoked through `npx` at
+  exact pinned versions (`create-vue@3.20261210.1`,
+  `create-next-app@16.5.1`, `skills@1.10.1`, pinned in
+  `packages/cli/src/upstream.ts`) instead of floating `@latest` tags. When an
+  upstream generator fails or is skipped in offline mode, the CLI now warns
+  and names the bundled fallback instead of falling back silently.
+- Runtime auto-install no longer runs through a shell. Only allowlisted
+  package-manager commands (`winget install`, `brew install`,
+  `sudo apt update`/`install`) run, as an executable plus argument array,
+  with the same prompt, timeout, and manual-download fallback.
+
+### Fixed
+
+- Preset output is now runnable end to end: Node presets gain a
+  Fastify/Express server entry with package name and dev/build scripts,
+  FastAPI presets gain `app/main.py` and `requirements.txt`, root scripts
+  match the chosen backend and package manager (previously Node/FastAPI
+  presets shipped `dotnet run` scripts), pnpm presets include
+  `pnpm-workspace.yaml`, npm presets use npm-compatible workspace
+  dependencies instead of the `workspace:` protocol, `.env.example` carries
+  a `DATABASE_URL`/`MONGODB_URI` for non-.NET backends, and the generated
+  README includes install and environment setup steps.
+- CLI UX: `--version`/`-v` now works, invalid option values list the
+  allowed choices, errors print a single clear message instead of a stack
+  trace (set `CREATE_TEMPLATE_DEBUG=1` for the stack), and
+  `--backend node|fastapi --yes` defaults to a compatible architecture
+  instead of failing on the .NET default.
+- The published npm tarball now includes the MIT `LICENSE` file, and the
+  CLI bin entries are executable in git.
+
+- Preset scaffolding (`--preset`) now applies the same project-name
+  validation, target-directory resolution, and non-empty-target refusal as
+  the default flow; the v3 engine additionally refuses non-empty targets and
+  scaffold paths that escape the target directory.
+- `--dry-run` now respects `--backend`, `--arch`, `--frontend`,
+  `--database`/`--db`, and `--package-manager`/`--pm` selection flags instead
+  of silently planning the default preset, and errors clearly for
+  combinations with no faithful v3 mapping or for `--preset` combined with
+  selection flags. A bare `--dry-run` still plans `dotnet-clean-react`.
+
+- Documentation now states one consistent version story for CLI 3.0.0: the
+  v3 preset/dry-run capability engine (six built-in presets) is shipped as a
+  separate surface, while the default interactive/non-interactive flow
+  remains the v2 selection surface (.NET 8 templates,
+  PostgreSQL/MySQL/SQLite/none, Vue 3/React/Next.js/Nuxt 3, no API-only
+  frontend). SQL Server, MongoDB, and API-only mode are not default-flow
+  options; MongoDB and API-only appear only inside specific presets.
+
 ## 2.1.0 - 2026-09-16
 
 ### Added
