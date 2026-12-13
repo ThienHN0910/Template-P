@@ -31,7 +31,7 @@ export default client;
       path: 'apps/backend/package.json',
       data: {
         dependencies: {
-          mongodb: '^6.14.0',
+          mongodb: '^6.22.0',
         },
       },
     },

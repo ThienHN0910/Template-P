@@ -12,10 +12,10 @@ describe('Vue 3 + Vite Layer', () => {
     expect(pkgJson.version).toBe('1.0.0');
     expect(pkgJson.private).toBe(true);
     expect(pkgJson.type).toBe('module');
-    expect(pkgJson.dependencies.vue).toBe('^3.5.13');
+    expect(pkgJson.dependencies.vue).toBe('^3.5.47');
     expect(pkgJson.dependencies['@project/api-client']).toBe('workspace:*');
-    expect(pkgJson.devDependencies['@vitejs/plugin-vue']).toBe('^5.2.1');
-    expect(pkgJson.devDependencies['vite']).toBe('^6.1.0');
+    expect(pkgJson.devDependencies['@vitejs/plugin-vue']).toBe('^5.2.4');
+    expect(pkgJson.devDependencies['vite']).toBe('^6.4.6');
     expect(pkgJson.devDependencies['typescript']).toBe('^7.0.2');
     expect(pkgJson.scripts.dev).toBe('vite');
     expect(pkgJson.scripts.build).toBe('vite build');

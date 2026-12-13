@@ -8,13 +8,13 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "@fastify/cors": "^10.0.2",
-    "dotenv": "^16.4.7",
-    "fastify": "^5.2.1"
+    "@fastify/cors": "^10.1.0",
+    "dotenv": "^16.6.1",
+    "fastify": "^5.12.9"
   },
   "devDependencies": {
-    "@types/node": "^22.13.1",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
   }
 }

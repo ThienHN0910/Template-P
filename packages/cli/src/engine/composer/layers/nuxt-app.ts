@@ -14,8 +14,8 @@ export function getNuxtAppOperations(packageManager = 'pnpm'): FileOperation[] {
     },
     dependencies: {
       '@project/api-client': packageManager === 'npm' ? '*' : 'workspace:*',
-      nuxt: '^3.15.4',
-      vue: '^3.5.13',
+      nuxt: '^3.21.11',
+      vue: '^3.5.47',
     },
     devDependencies: {
       typescript: '^7.0.2',

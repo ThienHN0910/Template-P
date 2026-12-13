@@ -46,10 +46,10 @@ export default prisma;
       path: 'apps/backend/package.json',
       data: {
         dependencies: {
-          '@prisma/client': '^7.0.0',
+          '@prisma/client': '^7.10.1',
         },
         devDependencies: {
-          prisma: '^7.0.0',
+          prisma: '^7.10.1',
         },
       },
     },

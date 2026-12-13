@@ -20,8 +20,8 @@ describe('Node.js 24 Persistence Adapters', () => {
       const pkg = ops.find((o) => o.path === 'apps/backend/package.json') as any;
       expect(pkg).toBeDefined();
       expect(pkg.kind).toBe('mergeJson');
-      expect(pkg.data.dependencies['@prisma/client']).toBe('^7.0.0');
-      expect(pkg.data.devDependencies.prisma).toBe('^7.0.0');
+      expect(pkg.data.dependencies['@prisma/client']).toBe('^7.10.1');
+      expect(pkg.data.devDependencies.prisma).toBe('^7.10.1');
     });
 
     it('generates Prisma 7 schema and client for SQLite', () => {
@@ -49,7 +49,7 @@ describe('Node.js 24 Persistence Adapters', () => {
       const pkg = ops.find((o) => o.path === 'apps/backend/package.json') as any;
       expect(pkg).toBeDefined();
       expect(pkg.kind).toBe('mergeJson');
-      expect(pkg.data.dependencies.mongodb).toBe('^6.14.0');
+      expect(pkg.data.dependencies.mongodb).toBe('^6.22.0');
 
       const db = ops.find((o) => o.path === 'apps/backend/src/db.ts') as any;
       expect(db).toBeDefined();

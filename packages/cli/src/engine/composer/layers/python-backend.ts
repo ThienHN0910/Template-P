@@ -7,16 +7,16 @@ import type { FileOperation } from '../operations.js';
  */
 export function getPythonBackendOperations(database: string): FileOperation[] {
   const dbDeps: Record<string, string[]> = {
-    postgresql: ['sqlalchemy[asyncio]>=2.0', 'psycopg[binary]>=3.2'],
-    mysql: ['sqlalchemy[asyncio]>=2.0', 'asyncmy>=0.2'],
-    sqlserver: ['sqlalchemy[asyncio]>=2.0', 'aioodbc>=0.5'],
-    sqlite: ['sqlalchemy[asyncio]>=2.0', 'aiosqlite>=0.20'],
+    postgresql: ['sqlalchemy[asyncio]>=2.1.10', 'psycopg[binary]>=3.3.10'],
+    mysql: ['sqlalchemy[asyncio]>=2.1.10', 'asyncmy>=0.2'],
+    sqlserver: ['sqlalchemy[asyncio]>=2.1.10', 'aioodbc>=0.5'],
+    sqlite: ['sqlalchemy[asyncio]>=2.1.10', 'aiosqlite>=0.22.1'],
     mongodb: ['pymongo>=4.9'],
   };
   const requirements = [
-    'fastapi>=0.115',
-    'uvicorn[standard]>=0.32',
-    'pydantic>=2.9',
+    'fastapi>=0.168',
+    'uvicorn[standard]>=0.56',
+    'pydantic>=2.14',
     ...(dbDeps[database] ?? []),
     '',
   ].join('\n');

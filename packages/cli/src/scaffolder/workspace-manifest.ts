@@ -31,7 +31,7 @@ export function createRootWorkspaceManifest(
         : frontendBuildCommand,
     },
     devDependencies: {
-      concurrently: '^9.1.2',
+      concurrently: '^9.2.5',
     },
   };
 }

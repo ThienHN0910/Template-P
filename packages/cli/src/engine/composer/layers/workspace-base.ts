@@ -239,7 +239,7 @@ export function getWorkspaceBaseOperations(
     ...(packageManager === 'pnpm' ? {} : { workspaces: ['apps/*', 'packages/*'] }),
     scripts,
     devDependencies: {
-      ...(hasFrontend ? { concurrently: '^9.1.2' } : {}),
+      ...(hasFrontend ? { concurrently: '^9.2.5' } : {}),
       typescript: '^7.0.2',
     },
   };
