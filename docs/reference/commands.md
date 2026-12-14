@@ -1,6 +1,6 @@
 # Command reference
 
-This is the interface implemented by `@thienhn/create-template` 3.1.0. Golden
+This is the interface implemented by `@thienhn/create-template` 3.1.1. Golden
 presets (`--preset`), multi-CI/quality gates, and lifecycle subcommands (`list`,
 `explain`, `doctor`, `add`) run on the v3 capability engine; scaffolding without
 `--preset` uses the deprecated v2 selection surface.

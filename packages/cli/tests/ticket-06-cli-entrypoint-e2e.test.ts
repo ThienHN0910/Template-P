@@ -36,16 +36,16 @@ async function runCli(args: string[], cwd: string) {
   }
 }
 
-describe('Ticket 06 CLI Entrypoint End-to-End (3.1.0)', () => {
+describe('Ticket 06 CLI Entrypoint End-to-End (3.1.1)', () => {
   beforeAll(() => {
     const tsupEntry = path.join(cliPackageDir, 'node_modules', 'tsup', 'dist', 'cli-default.js');
     execFileSync(process.execPath, [tsupEntry], { cwd: cliPackageDir, stdio: 'pipe' });
   });
 
-  it('prints version 3.1.0 and executes list and explain subprocesses', async () => {
+  it('prints version 3.1.1 and executes list and explain subprocesses', async () => {
     const versionRes = await runCli(['--version'], cliPackageDir);
     expect(versionRes.code).toBe(0);
-    expect(versionRes.stdout.trim()).toBe('3.1.0');
+    expect(versionRes.stdout.trim()).toBe('3.1.1');
 
     const listRes = await runCli(['list'], cliPackageDir);
     expect(listRes.code).toBe(0);

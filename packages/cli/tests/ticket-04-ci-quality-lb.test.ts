@@ -87,7 +87,7 @@ describe('Ticket 04 Multi-CI, Quality Gates, and Compose Profiles', () => {
 
     const gitlabCi = fs.readFileSync(path.join(target, '.gitlab-ci.yml'), 'utf8');
     expect(gitlabCi).toContain('dotnet test');
-    expect(gitlabCi).toContain('quality:check');
+    expect(gitlabCi).toContain('check-quality-gates.mjs');
   });
 
   it('supports --ci none by omitting CI workflow files and rejects invalid thresholds', async () => {
@@ -130,7 +130,9 @@ describe('Ticket 04 Multi-CI, Quality Gates, and Compose Profiles', () => {
     await scaffoldStack(config, target);
 
     const ghCi = fs.readFileSync(path.join(target, '.github/workflows/ci.yml'), 'utf8');
-    expect(ghCi).toContain('quality:check');
+    expect(ghCi).toContain('quality-gate:');
+    expect(ghCi).toContain('check-quality-gates.mjs');
+    expect(ghCi).not.toMatch(/^\s+cache:\s+(?:pnpm|npm)\b/m);
 
     const compose = fs.readFileSync(path.join(target, 'infra/compose.yaml'), 'utf8');
     expect(compose).toContain('profiles: ["storage"]');

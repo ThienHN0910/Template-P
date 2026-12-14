@@ -131,10 +131,12 @@ jobs:
           MATRIX_CONNECTION_STRING: Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=matrix-postgres-password
         run: |
           node scripts/verify-scaffold-matrix.mjs
-          tmp=$(mktemp -d)
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
           node packages/cli/bin/create-template.js compose-smoke --preset dotnet-clean-react --ci both --yes --offline --no-ai
-          cp compose-smoke/.env.example compose-smoke/.env
-          sed -i 's/JWT_KEY=.*/JWT_KEY=smoke-jwt-key-at-least-32-characters-long/' compose-smoke/.env
-          sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=smoke-password/' compose-smoke/.env
-          docker compose --env-file compose-smoke/.env -f compose-smoke/infra/compose.yaml --profile storage --profile cache --profile email --profile otel --profile lb config -q
-          rm -rf compose-smoke "$tmp"
+          mv compose-smoke "$tmp/compose-smoke"
+          cp "$tmp/compose-smoke/.env.example" "$tmp/compose-smoke/.env"
+          sed -i 's/JWT_KEY=.*/JWT_KEY=smoke-jwt-key-at-least-32-characters-long/' "$tmp/compose-smoke/.env"
+          sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=smoke-password/' "$tmp/compose-smoke/.env"
+          docker compose --env-file "$tmp/compose-smoke/.env" -f "$tmp/compose-smoke/infra/compose.yaml" --profile storage --profile cache --profile email --profile otel --profile lb config -q
+          docker compose --env-file "$tmp/compose-smoke/.env" -f "$tmp/compose-smoke/infra/compose.yaml" -f "$tmp/compose-smoke/infra/compose.lb.yaml" --profile lb config -q

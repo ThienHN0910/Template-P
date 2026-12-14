@@ -175,11 +175,10 @@ export function buildGithubCi({ isNpm, hasFrontend }: CiTemplateOptions): string
       '      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
       '        with:',
       '          node-version: 22',
-      `          cache: ${isNpm ? 'npm' : 'pnpm'}`,
+      `      # Enable actions/setup-node "cache: ${isNpm ? 'npm' : 'pnpm'}" after committing your lockfile.`,
       isNpm ? '      - run: npm install --no-audit --no-fund' : '      - run: pnpm install --no-frozen-lockfile',
       `      - run: ${pmRun} lint`,
       `      - run: ${pmRun} format:check`,
-      `      - run: ${pmRun} quality:check`,
       `      - run: ${pmRun} test:frontend`,
       `      - run: ${pmRun} build:frontend`,
     );
@@ -225,7 +224,6 @@ export function buildGitlabCi({ isNpm, hasFrontend }: CiTemplateOptions): string
       '  script:',
       `    - ${pmRun} lint`,
       `    - ${pmRun} format:check`,
-      `    - ${pmRun} quality:check`,
       `    - ${pmRun} test:frontend`,
       `    - ${pmRun} build:frontend`,
     );
