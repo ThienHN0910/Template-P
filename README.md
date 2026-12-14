@@ -45,11 +45,21 @@ and will be removed in the next major version.
 
 - **Golden complete base** — .NET 10 Clean Architecture with Vue 3, React,
   or API-only: EF Core PostgreSQL (SQLite supported) with an initial
-  migration and seed, JWT register/login with BCrypt password hashing,
-  protected endpoints, frontend login/register/dashboard with route guards,
-  backend + frontend tests, lint/format gates, generated CI, Docker
-  Compose full stack, and a first-class AI-context bundle (below).
-  Verified end to end in CI, including the auth flow against SQLite.
+  migration and seed, JWT access + database-persisted refresh-token rotation
+  with BCrypt password hashing, policy-based RBAC (`Admin` users/roles),
+  full `Products` CRUD + search + pagination + file upload, capability ports
+  (`IStorageService`, `IEmailSender`, `ICacheService`, `IBackgroundJobQueue`),
+  ProblemDetails, correlation IDs, rate limiting, Vue/React Admin/Profile/i18n/theme
+  shells, ESLint + cross-stack CI quality gates (`--max-file-lines`, `--max-fn-lines`),
+  multi-CI (`--ci github|gitlab|both|none`), Docker Compose opt-in profiles
+  (`storage`, `cache`, `email`, `otel`, `lb` Nginx load balancer), and a
+  first-class AI-context bundle (below).
+  Verified end to end in CI, including PostgreSQL and SQLite auth/CRUD flows.
+- **Lifecycle CLI commands** — inspect presets and capabilities (`list`,
+  `explain <capability>`), verify host runtimes and manifests (`doctor`),
+  and safely add opt-in capabilities (`add storage/s3`, `cache/redis`,
+  `email/smtp`, `observability/otel`, `ci/github`, `ci/gitlab`, `infra/lb`)
+  to an existing Golden project.
 - **Experimental presets** — Node.js (Fastify/Express) and Python FastAPI
   stacks, frozen and labeled as such; see the preset table.
 - **Dry-run planning** — preview the exact file list a scaffold would
@@ -65,9 +75,9 @@ and will be removed in the next major version.
   `--ai-context` drops the same bundle into an existing project.
 - **No telemetry** is added to generated projects.
 
-## Two surfaces in CLI 3.0.0
+## Two surfaces in CLI 3.1.0
 
-CLI 3.0.0 ships two surfaces. They are not interchangeable, so check which
+CLI 3.1.0 ships two surfaces. They are not interchangeable, so check which
 one a command uses before relying on an option:
 
 **Default flow** (interactive, or non-interactive with `--yes`) — the v2
@@ -265,10 +275,11 @@ back to manual download instructions.
 - [v2 to v3 migration guide](docs/guides/v2-to-v3-migration.md)
 - [Changelog](CHANGELOG.md)
 
-The shipped v3 preset/dry-run capability engine follows the
-[design specification](docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md).
-Parts of that specification beyond the preset/dry-run surface (such as
-lifecycle commands) remain planned work, not shipped behavior.
+The shipped capability engine, multi-CI quality gates, and `list` / `explain` /
+`doctor` / `add` lifecycle commands extend the
+[design specification](docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md)
+and [ADR-0004](docs/adr/0004-golden-ddd-ports-and-lifecycle.md).
+Remaining roadmap items (`diff`, `upgrade`, and the community plugin SDK) remain planned work.
 
 ## Contributing
 

@@ -92,7 +92,7 @@ export interface CliAdapters {
 }
 
 export interface CliDispatchResult {
-  action: 'ai-context' | 'dry-run' | 'preset' | 'legacy' | 'list' | 'explain' | 'doctor' | 'add';
+  action: 'ai-context' | 'dry-run' | 'preset' | 'legacy' | 'list' | 'explain' | 'doctor' | 'add' | 'info';
   plan?: ExecutionPlan;
   aiResult?: InstallAiContextResult;
   doctorReport?: DoctorReport;
@@ -242,10 +242,19 @@ export async function dispatchCli(
   const program = createCliProgram((cmd) => {
     matchedSubcommand = cmd;
   });
+  let displayedInfoOnly = false;
   program.exitOverride((err) => {
+    if (err.exitCode === 0) {
+      displayedInfoOnly = true;
+      return;
+    }
     throw new CliError(err.message, err.exitCode || 1);
   });
   program.parse(argv);
+
+  if (displayedInfoOnly) {
+    return { action: 'info' };
+  }
 
   if (matchedSubcommand) {
     if (matchedSubcommand.kind === 'list') {

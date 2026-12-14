@@ -27,7 +27,7 @@ pnpm docker:up         # migrate -> API :5000, frontend :3000
 Golden presets are the recommended path; the legacy interactive (v2)
 flow is deprecated and will be removed in the next major version.
 
-## Two surfaces in CLI 3.0.0
+## Two surfaces in CLI 3.1.0
 
 **Default flow** (interactive, or non-interactive with `--yes`) — the v2
 selection surface, **deprecated**: .NET 8 templates, Node.js (Fastify/Express), and Python
@@ -35,12 +35,7 @@ FastAPI backends; Vue 3, React, Next.js, and Nuxt 4 frontends (no API-only
 frontend); PostgreSQL, MySQL, SQLite, or no database (no SQL Server or
 MongoDB); pnpm, npm, or Bun.
 
-**Preset and dry-run engine** (`--preset`, `--dry-run`) — the v3 capability
-engine shipped in 3.0.0, with the seven built-in presets below, including
-the options those presets actually use (for example .NET 10 generated
-backends, MongoDB in `node-express-clean-next`, and API-only `none` in
-`dotnet-clean-api`). Presets cannot be combined with `--backend`, `--arch`,
-`--frontend`, or `--database` selection flags.
+**Preset, quality-gate, and lifecycle engine** (`--preset`, `--dry-run`, `--ci`, `list`, `explain`, `doctor`, `add`) — the v3 capability engine shipped in 3.1.0, with the seven built-in presets below, customizable CI/line-limit gates (`--ci github|gitlab|both|none`, `--max-file-lines`, `--max-fn-lines`), Docker Compose opt-in profiles (`storage`, `cache`, `email`, `otel`, `lb`), and lifecycle management commands. Presets cannot be combined with `--backend`, `--arch`, `--frontend`, or `--database` selection flags.
 
 ## Presets
 
@@ -122,7 +117,7 @@ third-party output and configuration before production use.
 - [Compatibility contract](https://github.com/ThienHN0910/Template-P/blob/main/docs/reference/compatibility.md)
 - [Contributing](https://github.com/ThienHN0910/Template-P/blob/main/CONTRIBUTING.md)
 - [Scaffold matrix workflow](https://github.com/ThienHN0910/Template-P/blob/main/.github/workflows/scaffold-matrix.yml) — CI evidence: golden presets verified end to end, plus legacy blank combinations
-- [v3 capability architecture](https://github.com/ThienHN0910/Template-P/blob/main/docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) — preset/dry-run engine design; lifecycle commands remain planned
+- [v3 capability architecture](https://github.com/ThienHN0910/Template-P/blob/main/docs/superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) — capability engine architecture (`list`, `explain`, `doctor`, and `add` shipped in 3.1.0; `diff`/`upgrade`/plugins planned)
 
 ## License
 

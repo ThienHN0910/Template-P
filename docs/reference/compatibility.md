@@ -22,9 +22,9 @@ The CLI contract tests validate input rules and generated workspace metadata wit
 
 | Surface | Selection / Preset | Verified Checks |
 | --- | --- | --- |
-| Golden preset | `dotnet-clean-vue` (.NET 10) | Scaffold, install, build, tests, lint/format, EF migrations, auth + product smoke |
-| Golden preset | `dotnet-clean-react` (.NET 10) | Scaffold, install, build, tests, lint/format, EF migrations, auth + product smoke |
-| Golden preset | `dotnet-clean-api` (.NET 10) | Scaffold, install, build, tests, format, EF migrations, auth + product smoke |
+| Golden preset | `dotnet-clean-vue` (.NET 10) | Scaffold, install, build, tests, lint/format, `quality:check`, EF migrations, RBAC/refresh/product CRUD smoke |
+| Golden preset | `dotnet-clean-react` (.NET 10) | Scaffold, install, build, tests, lint/format, `quality:check`, EF migrations, RBAC/refresh/product CRUD smoke |
+| Golden preset | `dotnet-clean-api` (.NET 10) | Scaffold, install, build, tests, format, `quality:check`, PostgreSQL + SQLite migrations, auth/CRUD smoke |
 | Experimental preset | `node-fastify-clean-vue` | Scaffold, install, build, health check |
 | Legacy v2 | Node.js `blank` (`npm`) | Scaffold, install, build, health check |
 | Legacy v2 | .NET 8 `blank` (`pnpm`) | Scaffold, install, build, health check |
@@ -37,6 +37,6 @@ These are the only current combinations with the repository's full scaffold, ins
 - **Current and bundled:** the published CLI and vendored fallback blueprints.
 - **Verified by the full matrix:** only the combinations listed above.
 - **Experimental integration points:** pinned remote upstream generators and dynamically fetched skills.
-- **Shipped separately:** the v3 preset/dry-run capability engine in CLI 3.0.0 (seven built-in presets: three golden .NET Clean presets verified end to end in CI, the rest experimental/frozen). The default v2 flow is deprecated. It is not part of the default v2 selection surface above, and lifecycle commands from the [design specification](../superpowers/specs/2026-09-16-template-p-v3-capability-architecture-design.md) remain planned.
+- **Shipped separately:** the v3 preset/dry-run and lifecycle capability engine in CLI 3.1.0 (seven built-in presets: three golden .NET 10 Clean presets verified end to end in CI, the rest experimental/frozen and reported with `supportTier: "experimental"` in `.template-p/manifest.json`), plus `list`, `explain`, `doctor`, and `add` commands, `--ci`, and `--max-file-lines` / `--max-fn-lines` quality gates. The default v2 flow is deprecated. Upgrade workflows (`diff`, `upgrade`) and the plugin SDK remain planned work.
 
 Generated projects record no telemetry. Consumers remain responsible for reviewing third-party code, credentials, and deployment settings before production use.

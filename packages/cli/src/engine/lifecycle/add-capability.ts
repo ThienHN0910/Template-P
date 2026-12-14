@@ -64,7 +64,19 @@ function nextCiProvider(current: CiProvider | undefined, added: 'github' | 'gitl
 async function checkDirtyGit(targetDir: string, runner: CommandRunner): Promise<boolean> {
   try {
     const { stdout } = await runner('git', ['status', '--porcelain'], { cwd: targetDir });
-    return stdout.trim().length > 0;
+    const lines = stdout
+      .split(/\r?\n/)
+      .filter((line) => line.trim().length > 0);
+    if (lines.length === 0) return false;
+    // Any tracked modification/staged change is always dirty.
+    if (lines.some((line) => !line.startsWith('?? '))) return true;
+    // Allow untracked files only when the repository is unborn (fresh `git init` with no HEAD yet).
+    try {
+      await runner('git', ['rev-parse', '--verify', 'HEAD'], { cwd: targetDir });
+      return true;
+    } catch {
+      return false;
+    }
   } catch {
     return false;
   }

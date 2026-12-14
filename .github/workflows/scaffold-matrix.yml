@@ -86,3 +86,55 @@ jobs:
           MATRIX_ARCHITECTURE: ${{ matrix.architecture }}
           MATRIX_PACKAGE_MANAGER: ${{ matrix.package_manager }}
         run: node scripts/verify-scaffold-matrix.mjs
+
+  postgres-compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: appdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: matrix-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d appdb"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install and build CLI
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      - name: Verify PostgreSQL scaffold, CRUD, and Compose profiles config
+        env:
+          MATRIX_PRESET: dotnet-clean-api
+          MATRIX_CONNECTION_STRING: Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=matrix-postgres-password
+        run: |
+          node scripts/verify-scaffold-matrix.mjs
+          tmp=$(mktemp -d)
+          node packages/cli/bin/create-template.js compose-smoke --preset dotnet-clean-react --ci both --yes --offline --no-ai
+          cp compose-smoke/.env.example compose-smoke/.env
+          sed -i 's/JWT_KEY=.*/JWT_KEY=smoke-jwt-key-at-least-32-characters-long/' compose-smoke/.env
+          sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=smoke-password/' compose-smoke/.env
+          docker compose --env-file compose-smoke/.env -f compose-smoke/infra/compose.yaml --profile storage --profile cache --profile email --profile otel --profile lb config -q
+          rm -rf compose-smoke "$tmp"
