@@ -5,13 +5,14 @@ import { createInstallerCommand, InstallerCommand } from './installer-command.js
 export type CommandRunner = (
   file: string,
   args: string[],
-  options?: { timeout?: number; stdio?: 'inherit' | 'pipe' },
+  options?: { timeout?: number; stdio?: 'inherit' | 'pipe'; cwd?: string },
 ) => Promise<{ stdout: string }>;
 
 export const defaultCommandRunner: CommandRunner = async (file, args, options = {}) => {
   const result = await execa(file, args, {
     timeout: options.timeout ?? 4000,
     stdio: options.stdio ?? 'pipe',
+    ...(options.cwd ? { cwd: options.cwd } : {}),
   });
   return { stdout: typeof result.stdout === 'string' ? result.stdout : '' };
 };

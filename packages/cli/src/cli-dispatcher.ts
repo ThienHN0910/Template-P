@@ -10,7 +10,7 @@ import {
   promptIde,
   promptAiSkills,
 } from './prompts/index.js';
-import { inspectEnvironment, handleMissingTools, ToolCheckResult } from './installer/index.js';
+import { inspectEnvironment, handleMissingTools, ToolCheckResult, type CommandRunner } from './installer/index.js';
 import { scaffoldProject } from './scaffolder/index.js';
 import { assertSupportedProjectSelection } from './configuration-validation.js';
 import type {
@@ -27,7 +27,22 @@ import { assertTargetDirectoryIsAvailable, resolveProjectTarget, validateProject
 import { CLI_VERSION } from './version.js';
 import { resolveAliasedOption } from './cli-options.js';
 import { BUILTIN_PRESETS, EXPERIMENTAL_PRESETS, GOLDEN_PRESETS } from './engine/configuration/presets.js';
-import { executeDryRun, formatPlanText, normalizeQualityGate, scaffoldStack } from './engine/index.js';
+import {
+  addCapability,
+  executeDryRun,
+  explainCapability,
+  formatAddText,
+  formatDoctorText,
+  formatExplainText,
+  formatListText,
+  formatPlanText,
+  listCatalog,
+  normalizeQualityGate,
+  runDoctor,
+  scaffoldStack,
+  type AddCapabilityResult,
+  type DoctorReport,
+} from './engine/index.js';
 import type { CiProvider, ExecutionPlan, StackConfiguration, ScaffoldStackOptions } from './engine/index.js';
 import { installAiContext, type InstallAiContextOptions, type InstallAiContextResult } from './ai-context.js';
 
@@ -64,6 +79,7 @@ export interface CliAdapters {
   installAiContext?: (targetDir: string, options?: InstallAiContextOptions) => InstallAiContextResult;
   inspectEnvironment?: (backend: BackendType) => Promise<ToolCheckResult[]>;
   handleMissingTools?: (missing: ToolCheckResult[]) => Promise<void>;
+  commandRunner?: CommandRunner;
   prompts?: {
     projectName: typeof promptProjectName;
     packageManager: typeof promptPackageManager;
@@ -76,9 +92,11 @@ export interface CliAdapters {
 }
 
 export interface CliDispatchResult {
-  action: 'ai-context' | 'dry-run' | 'preset' | 'legacy';
+  action: 'ai-context' | 'dry-run' | 'preset' | 'legacy' | 'list' | 'explain' | 'doctor' | 'add';
   plan?: ExecutionPlan;
   aiResult?: InstallAiContextResult;
+  doctorReport?: DoctorReport;
+  addResult?: AddCapabilityResult;
   targetDir?: string;
 }
 
@@ -101,8 +119,14 @@ export const DEFAULT_ARCH_BY_BACKEND: Record<BackendType, string> = {
   fastapi: 'modular',
 };
 
-export function createCliProgram(): Command {
-  return new Command()
+type MatchedSubcommand =
+  | { kind: 'list' }
+  | { kind: 'explain'; capability: string }
+  | { kind: 'doctor'; dir?: string }
+  | { kind: 'add'; capability: string; dir?: string; dryRun: boolean; force: boolean };
+
+export function createCliProgram(onSubcommand?: (cmd: MatchedSubcommand) => void): Command {
+  const program = new Command()
     .name('create-template')
     .description('Scaffold a full-stack monorepo base: golden .NET Clean presets, plus experimental stacks')
     .version(CLI_VERSION, '-v, --version', 'Print the CLI version')
@@ -147,7 +171,43 @@ export function createCliProgram(): Command {
     )
     .option('--force', 'With --ai-context: overwrite existing AI-context files', false)
     .option('--no-ai', 'Skip AI skill and MCP setup')
-    .option('-y, --yes', 'Use defaults and skip interactive questionnaire', false);
+    .option('-y, --yes', 'Use defaults and skip interactive questionnaire', false)
+    .action(() => {
+      // Handled after program.parse(argv) when no subcommand matched.
+    });
+
+  program
+    .command('list')
+    .description('List built-in presets, capabilities, and honest support tiers')
+    .action(() => onSubcommand?.({ kind: 'list' }));
+
+  program
+    .command('explain <capability>')
+    .description('Inspect capability metadata, dependencies, conflicts, and requirements')
+    .action((capability: string) => onSubcommand?.({ kind: 'explain', capability }));
+
+  program
+    .command('doctor [dir]')
+    .description('Inspect required host runtimes (.NET 10, Node 22.13+, Python 3.13, Git, Docker) and project manifest')
+    .action((dir?: string) => onSubcommand?.({ kind: 'doctor', dir }));
+
+  program
+    .command('add <capability> [dir]')
+    .description('Safely add a supported capability (storage/s3, cache/redis, email/smtp, observability/otel, ci/github, ci/gitlab, infra/lb) to an existing Golden project')
+    .option('--dry-run', 'Preview changes without writing to disk', false)
+    .option('--force', 'Allow updates even if git working tree is dirty or managed files were modified', false)
+    .action((capability: string, dir: string | undefined, opts: { dryRun?: boolean; force?: boolean }) => {
+      const parentOpts = program.opts<{ dryRun?: boolean; force?: boolean }>();
+      onSubcommand?.({
+        kind: 'add',
+        capability,
+        dir,
+        dryRun: Boolean(opts.dryRun || parentOpts.dryRun),
+        force: Boolean(opts.force || parentOpts.force),
+      });
+    });
+
+  return program;
 }
 
 /**
@@ -178,11 +238,50 @@ export async function dispatchCli(
     aiSkills: promptAiSkills,
   };
 
-  const program = createCliProgram();
+  let matchedSubcommand: MatchedSubcommand | undefined;
+  const program = createCliProgram((cmd) => {
+    matchedSubcommand = cmd;
+  });
   program.exitOverride((err) => {
     throw new CliError(err.message, err.exitCode || 1);
   });
   program.parse(argv);
+
+  if (matchedSubcommand) {
+    if (matchedSubcommand.kind === 'list') {
+      output.line(formatListText(listCatalog()));
+      return { action: 'list' };
+    }
+    if (matchedSubcommand.kind === 'explain') {
+      try {
+        const cap = explainCapability(matchedSubcommand.capability);
+        output.line(formatExplainText(cap));
+        return { action: 'explain' };
+      } catch (err) {
+        throw new CliError(err instanceof Error ? err.message : String(err));
+      }
+    }
+    if (matchedSubcommand.kind === 'doctor') {
+      const targetDir = matchedSubcommand.dir ? resolveTarget(cwd, matchedSubcommand.dir) : cwd;
+      const report = await runDoctor({ cwd: targetDir, runner: adapters.commandRunner });
+      output.line(formatDoctorText(report));
+      return { action: 'doctor', doctorReport: report, targetDir };
+    }
+    const targetDir = matchedSubcommand.dir ? resolveTarget(cwd, matchedSubcommand.dir) : cwd;
+    try {
+      const addResult = await addCapability({
+        capability: matchedSubcommand.capability,
+        targetDir,
+        dryRun: matchedSubcommand.dryRun,
+        force: matchedSubcommand.force,
+        commandRunner: adapters.commandRunner,
+      });
+      output.line(formatAddText(addResult));
+      return { action: 'add', addResult, targetDir };
+    } catch (err) {
+      throw new CliError(err instanceof Error ? err.message : String(err));
+    }
+  }
 
   const options = program.opts();
   const rawArgName = program.args[0];

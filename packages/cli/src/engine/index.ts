@@ -19,6 +19,7 @@ export * from './planner/planner.js';
 export * from './planner/formatter.js';
 export * from './manifest/manifest.js';
 export * from './scaffolder.js';
+export * from './lifecycle/index.js';
 
 export interface DryRunOptions {
   preset?: string;
