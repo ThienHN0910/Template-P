@@ -1,5 +1,5 @@
 import { BUILTIN_PRESETS } from './configuration/presets.js';
-import { normalizeConfiguration } from './configuration/normalizer.js';
+import { normalizeConfiguration, normalizeQualityGate } from './configuration/normalizer.js';
 import type { CiProvider, StackConfiguration } from './configuration/schema.js';
 import { resolveCapabilities } from './resolver/resolver.js';
 import { buildExecutionPlan } from './planner/planner.js';
@@ -36,6 +36,7 @@ export interface DryRunOptions {
   ci?: CiProvider;
   maxFileLines?: number;
   maxFnLines?: number;
+  aiContext?: boolean;
 }
 
 const packageManagers = new Set(['pnpm', 'npm', 'bun']);
@@ -158,10 +159,7 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
   const ciOverride = options.ci ? { provider: options.ci } : undefined;
   const qualityGateOverride =
     options.maxFileLines !== undefined || options.maxFnLines !== undefined
-      ? {
-          maxFileLines: options.maxFileLines ?? 350,
-          maxFnLines: options.maxFnLines ?? 60,
-        }
+      ? normalizeQualityGate({ maxFileLines: options.maxFileLines, maxFnLines: options.maxFnLines })
       : undefined;
 
   if (options.preset) {
@@ -211,6 +209,6 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
   const resolution = resolveCapabilities(config);
   // Exact composer output: the dry-run file list is what scaffoldStack
   // would write, not a hard-coded approximation.
-  const { files } = collectScaffoldOperations(config);
+  const { files } = collectScaffoldOperations(config, { aiContext: options.aiContext });
   return buildExecutionPlan(resolution, files);
 }

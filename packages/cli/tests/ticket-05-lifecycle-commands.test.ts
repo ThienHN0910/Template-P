@@ -210,7 +210,9 @@ describe('Ticket 05 CLI Lifecycle Commands (list, explain, doctor, add)', () => 
     const envAfterAll = fs.readFileSync(path.join(projectDir, '.env.example'), 'utf8');
     expect(envAfterAll).toContain('CACHE_PROVIDER=redis');
     expect(envAfterAll).toContain('EMAIL_PROVIDER=smtp');
+    expect(envAfterAll).toContain('OTEL_ENABLED=true');
     expect(envAfterAll).toContain('OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317');
+    expect(envAfterAll).toContain('STORAGE_FORCE_PATH_STYLE=true');
     expect(fs.existsSync(path.join(projectDir, '.github/workflows/ci.yml'))).toBe(true);
     expect(fs.existsSync(path.join(projectDir, 'infra/nginx/lb.conf'))).toBe(true);
 

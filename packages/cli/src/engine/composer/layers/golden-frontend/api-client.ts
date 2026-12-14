@@ -380,9 +380,11 @@ export function getApiClientOperations(): FileOperation[] {
     scripts: {
       build: 'tsc',
       typecheck: 'tsc --noEmit',
+      test: 'vitest run',
     },
     devDependencies: {
       typescript: NPM_VERSIONS.typescript,
+      vitest: NPM_VERSIONS.vitest,
     },
   };
 
@@ -403,8 +405,74 @@ export function getApiClientOperations(): FileOperation[] {
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
 }
+`;
+
+  const clientTest = `import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiClient } from './index.js';
+
+describe('ApiClient refresh retry', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('performs single-flight 401 token refresh and retries concurrent callers', async () => {
+    let accessToken: string | null = 'expired-access';
+    let refreshToken: string | null = 'refresh-1';
+    let refreshCalls = 0;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/api/v1/auth/refresh')) {
+        refreshCalls += 1;
+        return new Response(
+          JSON.stringify({
+            accessToken: 'fresh-access',
+            refreshToken: 'refresh-2',
+            expiresAtUtc: '2099-01-01T00:00:00Z',
+            user: {
+              id: 'u1',
+              email: 'a@b.c',
+              displayName: 'Ada',
+              role: 'User',
+              roles: ['User'],
+              permissions: [],
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      const auth = new Headers(init?.headers).get('Authorization');
+      if (auth === 'Bearer expired-access') {
+        return new Response(JSON.stringify({ detail: 'Expired' }), { status: 401 });
+      }
+      return new Response(
+        JSON.stringify({ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 1 }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new ApiClient({
+      baseUrl: 'http://localhost:5000',
+      getAccessToken: () => accessToken,
+      getRefreshToken: () => refreshToken,
+      onTokensRefreshed: (next) => {
+        accessToken = next.accessToken;
+        refreshToken = next.refreshToken;
+      },
+    });
+
+    const [a, b] = await Promise.all([client.getProducts(), client.getProducts()]);
+    expect(a.items).toEqual([]);
+    expect(b.items).toEqual([]);
+    expect(refreshCalls).toBe(1);
+    expect(accessToken).toBe('fresh-access');
+    expect(refreshToken).toBe('refresh-2');
+  });
+});
 `;
 
   return [
@@ -412,6 +480,7 @@ export function getApiClientOperations(): FileOperation[] {
     { kind: 'createFile', path: 'packages/api-client/tsconfig.json', content: tsconfig },
     { kind: 'createFile', path: 'packages/api-client/src/models.ts', content: API_CLIENT_MODELS },
     { kind: 'createFile', path: 'packages/api-client/src/index.ts', content: API_CLIENT_INDEX },
+    { kind: 'createFile', path: 'packages/api-client/src/client.test.ts', content: clientTest },
   ];
 }
 

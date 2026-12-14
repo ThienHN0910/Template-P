@@ -67,4 +67,24 @@ describe('CLI Dispatcher seam', () => {
     expect(config.project.name).toBe('my-app');
     expect(opts).toEqual({ aiContext: false });
   });
+
+  it('omits AI files in --dry-run --no-ai and rejects --ci on legacy or experimental flows', async () => {
+    const out = makeSilentOutput();
+    const dryNoAi = await dispatchCli(
+      ['node', 'create-template', 'my-app', '--preset', 'dotnet-clean-react', '--dry-run', '--no-ai'],
+      { output: out },
+    );
+    expect(dryNoAi.plan?.filesToCreate).not.toContain('AGENTS.md');
+
+    await expect(
+      dispatchCli(['node', 'create-template', 'my-app', '--ci', 'gitlab', '--yes'], { output: out }),
+    ).rejects.toThrow(/Golden preset/i);
+
+    await expect(
+      dispatchCli(
+        ['node', 'create-template', 'my-app', '--preset', 'node-fastify-clean-vue', '--ci', 'gitlab'],
+        { output: out },
+      ),
+    ).rejects.toThrow(/Golden presets/i);
+  });
 });

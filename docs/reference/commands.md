@@ -12,6 +12,20 @@ npx @thienhn/create-template <command> [options]
 
 `project-name` is optional. When it is omitted, the CLI uses `my-p-app` as the initial interactive default. Project names must satisfy npm package-name rules, and the destination directory must not already exist.
 
+### v3 Preset, Quality Gate, and Standalone Options
+
+| Option | Values | Behavior |
+| --- | --- | --- |
+| `--preset <name>` | `dotnet-clean-vue`, `dotnet-clean-react`, `dotnet-clean-api` (golden); `node-fastify-clean-vue`, `fastapi-modular-react`, `node-express-clean-next`, `fastapi-modular-nuxt` (experimental/frozen) | Scaffolds a built-in v3 preset instead of the default flow. Cannot be combined with `--backend`, `--arch`, `--frontend`, or `--database`. The project name and target directory are validated exactly as in the default flow. |
+| `--ci <provider>` | `github`, `gitlab`, `both`, `none` | Golden presets and `--dry-run` plans only: selects CI pipeline generation (`.github/workflows/ci.yml` and/or `.gitlab-ci.yml`, default: `github`). |
+| `--max-file-lines <n>` | integer >= `50` | Golden presets and `--dry-run` plans only: sets maximum non-blank/comment lines per source file enforced by generated ESLint and CI quality gates (default: `350`). |
+| `--max-fn-lines <n>` | integer >= `10` | Golden presets and `--dry-run` plans only: sets maximum lines per function/method enforced by generated ESLint and CI quality gates (default: `60`). |
+| `--dry-run` | none | Prints the v3 execution plan without writing files, including the exact file list the scaffold would write (same composer output). With `--preset` it plans that preset; with selection flags it plans the equivalent v3 stack or errors clearly where no faithful mapping exists; bare `--dry-run` plans `dotnet-clean-react`. Also previews `--ai-context` and `add`. |
+| `--ai-context [dir]` | existing directory (default: cwd) | Drops the curated AI-context bundle (`AGENTS.md`, `CLAUDE.md`, Cursor/Copilot pointers, six `.agents/skills/`, pinned `.mcp.json`) into an existing project without scaffolding an app. Stack is detected from `template-p.config.json`/`package.json`. Never overwrites existing files unless `--force`; skipped files are reported; symlinked targets/destinations are refused. Cannot be combined with a project name, `--preset`, or selection flags. |
+| `--force` | none | With `--ai-context` or `add`: allow overwriting existing/modified managed files (and bypass dirty Git check for `add`). |
+
+### Legacy v2 Selection & Shared Options
+
 | Option | Values | Current v2 behavior |
 | --- | --- | --- |
 | `-b, --backend <type>` | `dotnet`, `node`, `fastapi` | Selects the backend family. |
@@ -19,17 +33,10 @@ npx @thienhn/create-template <command> [options]
 | `-f, --frontend <type>` | `vue3`, `react`, `nextjs`, `nuxt3` | Selects the frontend family. |
 | `-d, --database <type>` | `postgres`, `mysql`, `sqlite`, `none` | Selects the database. |
 | `--db <type>` | `postgres`, `mysql`, `sqlite`, `none` | Alias for `--database`. |
-| `-p, --package-manager <pm>` | `pnpm`, `npm`, `bun` | Selects the generated JavaScript workspace package manager. |
+| `-p, --package-manager <pm>` | `pnpm`, `npm`, `bun` | Selects the generated JavaScript workspace package manager (also honored by `--preset` and `--dry-run`). |
 | `--pm <pm>` | `pnpm`, `npm`, `bun` | Shorthand for `--package-manager`. |
-| `--preset <name>` | `dotnet-clean-vue`, `dotnet-clean-react`, `dotnet-clean-api` (golden); `node-fastify-clean-vue`, `fastapi-modular-react`, `node-express-clean-next`, `fastapi-modular-nuxt` (experimental/frozen) | Scaffolds a built-in v3 preset instead of the default flow. Cannot be combined with `--backend`, `--arch`, `--frontend`, or `--database`. The project name and target directory are validated exactly as in the default flow. |
-| `--ci <provider>` | `github`, `gitlab`, `both`, `none` | Selects CI pipeline generation (`.github/workflows/ci.yml` and/or `.gitlab-ci.yml`) on Golden presets and dry-run plans (default: `github`). |
-| `--max-file-lines <n>` | integer >= `50` | Sets maximum non-blank/comment lines per source file enforced by generated ESLint and CI quality gates (default: `350`). |
-| `--max-fn-lines <n>` | integer >= `10` | Sets maximum lines per function/method enforced by generated ESLint and CI quality gates (default: `60`). |
-| `--dry-run` | none | Prints the v3 execution plan without writing files, including the exact file list the scaffold would write (same composer output). With `--preset` it plans that preset; with selection flags it plans the equivalent v3 stack or errors clearly where no faithful mapping exists; bare `--dry-run` plans `dotnet-clean-react`. Also previews `--ai-context` and `add`. |
 | `--offline` | none | Uses vendored blueprints and skips remote generator downloads. |
-| `--ai-context [dir]` | existing directory (default: cwd) | Drops the curated AI-context bundle (`AGENTS.md`, `CLAUDE.md`, Cursor/Copilot pointers, six `.agents/skills/`, pinned `.mcp.json`) into an existing project without scaffolding an app. Stack is detected from `template-p.config.json`/`package.json`. Never overwrites existing files unless `--force`; skipped files are reported; symlinked targets/destinations are refused. Cannot be combined with a project name, `--preset`, or selection flags. |
-| `--force` | none | With `--ai-context`: overwrite existing AI-context files. |
-| `--no-ai` | none | Skips AI skill and MCP setup. With a golden preset, omits the AI-context bundle. |
+| `--no-ai` | none | Skips AI skill and MCP setup. With a golden preset or `--dry-run`, omits the AI-context bundle. |
 | `-y, --yes` | none | Uses defaults and skips the interactive questionnaire. |
 
 ## Lifecycle subcommands (v3.1)

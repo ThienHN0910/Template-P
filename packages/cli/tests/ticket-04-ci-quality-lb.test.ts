@@ -46,6 +46,7 @@ describe('Ticket 04 Multi-CI, Quality Gates, and Compose Profiles', () => {
     expect(planBoth.filesToCreate).toContain('.gitlab-ci.yml');
     expect(planBoth.filesToCreate).toContain('scripts/check-quality-gates.mjs');
     expect(planBoth.filesToCreate).toContain('infra/nginx/lb.conf');
+    expect(planBoth.filesToCreate).toContain('infra/compose.lb.yaml');
     expect(planBoth.filesToCreate).toContain('infra/otel-collector.yaml');
 
     const root = await makeTempDir('tp-ticket04-cli-');

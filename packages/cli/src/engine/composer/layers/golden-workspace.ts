@@ -4,7 +4,12 @@ import { DEFAULT_QUALITY_GATE } from '../../configuration/normalizer.js';
 import { NPM_VERSIONS } from '../../../versions.js';
 import { buildAiContextFiles } from '../../../ai-context.js';
 import { buildGithubCi, buildGitlabCi, buildQualityGateScript } from './golden-workspace/ci-quality.js';
-import { buildGoldenCompose, buildNginxLbConf, OTEL_COLLECTOR_YAML } from './golden-workspace/compose.js';
+import {
+  buildGoldenCompose,
+  buildNginxLbConf,
+  COMPOSE_LB_OVERRIDE,
+  OTEL_COLLECTOR_YAML,
+} from './golden-workspace/compose.js';
 import { escapeForDoubleQuotes } from './workspace-base.js';
 
 /**
@@ -82,6 +87,7 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     { kind: 'createFile', path: '.prettierignore', content: PRETTIER_IGNORE },
     { kind: 'createFile', path: 'scripts/check-quality-gates.mjs', content: buildQualityGateScript(qualityGate) },
     { kind: 'createFile', path: COMPOSE_FILE, content: buildGoldenCompose(projectName, isPostgres, hasFrontend) },
+    { kind: 'createFile', path: 'infra/compose.lb.yaml', content: COMPOSE_LB_OVERRIDE },
     { kind: 'createFile', path: 'infra/nginx/lb.conf', content: buildNginxLbConf(hasFrontend) },
     { kind: 'createFile', path: 'infra/otel-collector.yaml', content: OTEL_COLLECTOR_YAML },
     { kind: 'createFile', path: 'apps/backend/Dockerfile', content: BACKEND_DOCKERFILE },
@@ -96,14 +102,14 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     operations.push({
       kind: 'createFile',
       path: '.github/workflows/ci.yml',
-      content: buildGithubCi(isNpm, hasFrontend, pmRun),
+      content: buildGithubCi({ isNpm, hasFrontend }),
     });
   }
   if (ciProvider === 'gitlab' || ciProvider === 'both') {
     operations.push({
       kind: 'createFile',
       path: '.gitlab-ci.yml',
-      content: buildGitlabCi(isNpm, hasFrontend, pmRun),
+      content: buildGitlabCi({ isNpm, hasFrontend }),
     });
   }
 
@@ -166,7 +172,15 @@ function buildRootPackageJson(args: RootPackageJsonArgs): string {
     ...(hasFrontend ? { 'build:frontend': frontendRun('build') } : {}),
     test: hasFrontend ? `${pmRun} test:backend && ${pmRun} test:frontend` : `${pmRun} test:backend`,
     'test:backend': `dotnet test ${BACKEND_SOLUTION}`,
-    ...(hasFrontend ? { 'test:frontend': frontendRun('test') } : {}),
+    ...(hasFrontend
+      ? {
+          'test:frontend': `${
+            isNpm
+              ? 'npm run test --workspace=@project/api-client'
+              : 'pnpm --filter @project/api-client test'
+          } && ${frontendRun('test')}`,
+        }
+      : {}),
     // Without a frontend there is no ESLint target; the Prettier check is
     // the lint gate for the remaining config/docs files.
     lint: hasFrontend ? `${pmRun} lint:frontend` : 'prettier --check .',
@@ -267,15 +281,18 @@ function buildEnvExample(projectName: string, isPostgres: boolean, hasFrontend: 
     '# Optional capability adapters (zero-infra defaults active out of the box).',
     '# Pair with docker compose --profile storage | cache | email | otel | lb',
     'STORAGE_PROVIDER=local',
-    'STORAGE_S3_ENDPOINT=http://localhost:9000',
-    'STORAGE_S3_BUCKET=uploads',
-    'STORAGE_S3_ACCESS_KEY=minioadmin',
-    'STORAGE_S3_SECRET_KEY=minioadmin',
+    'STORAGE_SERVICE_URL=http://localhost:9000',
+    'STORAGE_REGION=us-east-1',
+    'STORAGE_BUCKET=uploads',
+    'STORAGE_ACCESS_KEY=minioadmin',
+    'STORAGE_SECRET_KEY=minioadmin',
+    'STORAGE_FORCE_PATH_STYLE=true',
     'CACHE_PROVIDER=memory',
-    'REDIS_CONNECTION_STRING=localhost:6379',
+    'REDIS_CONNECTION=localhost:6379',
     'EMAIL_PROVIDER=console',
     'SMTP_HOST=localhost',
     'SMTP_PORT=1025',
+    'OTEL_ENABLED=false',
     'OTEL_EXPORTER_OTLP_ENDPOINT=',
   );
 

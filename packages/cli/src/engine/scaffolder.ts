@@ -147,16 +147,16 @@ export function collectScaffoldOperations(
     }
 
     // Database / Data Access Layer Dispatch
+    const relationalProviders = ['postgresql', 'sqlserver', 'mysql', 'sqlite'] as const;
+    const relationalProvider = relationalProviders.find((db) =>
+      resolution.resolvedIds.includes(`database/${db}`),
+    );
+    const isMongo = resolution.resolvedIds.includes('database/mongodb');
+
     if (normalizedConfig.backend.runtime === 'dotnet') {
-      if (resolution.resolvedIds.includes('database/postgresql')) {
-        operations.push(...getDotnetEfOperations('postgresql'));
-      } else if (resolution.resolvedIds.includes('database/sqlserver')) {
-        operations.push(...getDotnetEfOperations('sqlserver'));
-      } else if (resolution.resolvedIds.includes('database/mysql')) {
-        operations.push(...getDotnetEfOperations('mysql'));
-      } else if (resolution.resolvedIds.includes('database/sqlite')) {
-        operations.push(...getDotnetEfOperations('sqlite'));
-      } else if (resolution.resolvedIds.includes('database/mongodb')) {
+      if (relationalProvider) {
+        operations.push(...getDotnetEfOperations(relationalProvider));
+      } else if (isMongo) {
         operations.push(...getDotnetMongoDbOperations());
       } else if (resolution.resolvedIds.includes('architecture/clean')) {
         // No database selected: the API still references Infrastructure,
@@ -164,27 +164,15 @@ export function collectScaffoldOperations(
         operations.push(...getDotnetInMemoryOperations());
       }
     } else if (normalizedConfig.backend.runtime === 'node') {
-      if (resolution.resolvedIds.includes('database/postgresql')) {
-        operations.push(...getNodePrismaOperations('postgresql'));
-      } else if (resolution.resolvedIds.includes('database/sqlserver')) {
-        operations.push(...getNodePrismaOperations('sqlserver'));
-      } else if (resolution.resolvedIds.includes('database/mysql')) {
-        operations.push(...getNodePrismaOperations('mysql'));
-      } else if (resolution.resolvedIds.includes('database/sqlite')) {
-        operations.push(...getNodePrismaOperations('sqlite'));
-      } else if (resolution.resolvedIds.includes('database/mongodb')) {
+      if (relationalProvider) {
+        operations.push(...getNodePrismaOperations(relationalProvider));
+      } else if (isMongo) {
         operations.push(...getNodeMongoOperations());
       }
     } else if (normalizedConfig.backend.runtime === 'python') {
-      if (resolution.resolvedIds.includes('database/postgresql')) {
-        operations.push(...getPythonSqlAlchemyOperations('postgresql'));
-      } else if (resolution.resolvedIds.includes('database/sqlserver')) {
-        operations.push(...getPythonSqlAlchemyOperations('sqlserver'));
-      } else if (resolution.resolvedIds.includes('database/mysql')) {
-        operations.push(...getPythonSqlAlchemyOperations('mysql'));
-      } else if (resolution.resolvedIds.includes('database/sqlite')) {
-        operations.push(...getPythonSqlAlchemyOperations('sqlite'));
-      } else if (resolution.resolvedIds.includes('database/mongodb')) {
+      if (relationalProvider) {
+        operations.push(...getPythonSqlAlchemyOperations(relationalProvider));
+      } else if (isMongo) {
         operations.push(...getPythonMongoOperations());
       }
     }

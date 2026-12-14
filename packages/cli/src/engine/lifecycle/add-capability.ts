@@ -88,6 +88,16 @@ interface PlannedWrite {
   guardCanonical?: string;
 }
 
+const ENV_CAPABILITY_UPDATES: Partial<Record<AddableCapability, Record<string, string>>> = {
+  'storage/s3': { STORAGE_PROVIDER: 's3', STORAGE_FORCE_PATH_STYLE: 'true' },
+  'cache/redis': { CACHE_PROVIDER: 'redis' },
+  'email/smtp': { EMAIL_PROVIDER: 'smtp' },
+  'observability/otel': {
+    OTEL_ENABLED: 'true',
+    OTEL_EXPORTER_OTLP_ENDPOINT: 'http://localhost:4317',
+  },
+};
+
 function planCapabilityWrites(
   capability: AddableCapability,
   config: StackConfiguration,
@@ -98,37 +108,27 @@ function planCapabilityWrites(
     capabilities: { ...config.capabilities },
     ci: { provider: config.ci?.provider ?? 'github' },
   };
-  const isNpm = nextConfig.project.packageManager === 'npm';
-  const pmRun = isNpm ? 'npm run' : 'pnpm';
-  const hasFrontend = nextConfig.frontend.framework !== 'none';
+  const ciOptions = {
+    isNpm: nextConfig.project.packageManager === 'npm',
+    hasFrontend: nextConfig.frontend.framework !== 'none',
+  };
   const writes: PlannedWrite[] = [];
 
   const envPath = path.join(targetDir, '.env.example');
   const existingEnv = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : null;
+  const envPatch = ENV_CAPABILITY_UPDATES[capability];
+  if (envPatch && existingEnv !== null) {
+    writes.push({ relPath: '.env.example', content: upsertEnvKeys(existingEnv, envPatch) });
+  }
 
   if (capability === 'storage/s3') {
     nextConfig.capabilities.storage = 's3';
-    if (existingEnv !== null) {
-      writes.push({ relPath: '.env.example', content: upsertEnvKeys(existingEnv, { STORAGE_PROVIDER: 's3' }) });
-    }
   } else if (capability === 'cache/redis') {
     nextConfig.capabilities.cache = 'redis';
-    if (existingEnv !== null) {
-      writes.push({ relPath: '.env.example', content: upsertEnvKeys(existingEnv, { CACHE_PROVIDER: 'redis' }) });
-    }
   } else if (capability === 'email/smtp') {
     nextConfig.capabilities.email = 'smtp';
-    if (existingEnv !== null) {
-      writes.push({ relPath: '.env.example', content: upsertEnvKeys(existingEnv, { EMAIL_PROVIDER: 'smtp' }) });
-    }
   } else if (capability === 'observability/otel') {
     nextConfig.capabilities.observability = 'otel';
-    if (existingEnv !== null) {
-      writes.push({
-        relPath: '.env.example',
-        content: upsertEnvKeys(existingEnv, { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://localhost:4317' }),
-      });
-    }
     writes.push({
       relPath: 'infra/otel-collector.yaml',
       content: OTEL_COLLECTOR_YAML,
@@ -136,15 +136,15 @@ function planCapabilityWrites(
     });
   } else if (capability === 'ci/github') {
     nextConfig.ci = { provider: nextCiProvider(config.ci?.provider, 'github') };
-    const yaml = buildGithubCi(isNpm, hasFrontend, pmRun);
+    const yaml = buildGithubCi(ciOptions);
     writes.push({ relPath: '.github/workflows/ci.yml', content: yaml, guardCanonical: yaml });
   } else if (capability === 'ci/gitlab') {
     nextConfig.ci = { provider: nextCiProvider(config.ci?.provider, 'gitlab') };
-    const yaml = buildGitlabCi(isNpm, hasFrontend, pmRun);
+    const yaml = buildGitlabCi(ciOptions);
     writes.push({ relPath: '.gitlab-ci.yml', content: yaml, guardCanonical: yaml });
   } else if (capability === 'infra/lb') {
     nextConfig.capabilities.loadBalancer = true;
-    const conf = buildNginxLbConf(hasFrontend);
+    const conf = buildNginxLbConf(ciOptions.hasFrontend);
     writes.push({ relPath: 'infra/nginx/lb.conf', content: conf, guardCanonical: conf });
   }
 

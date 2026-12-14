@@ -375,10 +375,14 @@ export async function dispatchCli(
       ci: ciOpt,
       maxFileLines: maxFileLinesOpt,
       maxFnLines: maxFnLinesOpt,
+      aiContext: options.ai !== false,
     });
     output.line(formatPlanText(plan));
     return { action: 'dry-run', plan };
   }
+
+  const hasQualityOrCiFlags =
+    ciOpt !== undefined || maxFileLinesOpt !== undefined || maxFnLinesOpt !== undefined;
 
   if (options.preset) {
     if (hasSelectionFlags) {
@@ -390,6 +394,12 @@ export async function dispatchCli(
     const preset = BUILTIN_PRESETS[options.preset];
     if (!preset) {
       throw new CliError(`Preset "${options.preset}" not found.`);
+    }
+    const isGoldenPreset = (GOLDEN_PRESETS as readonly string[]).includes(options.preset);
+    if (hasQualityOrCiFlags && !isGoldenPreset) {
+      throw new CliError(
+        `--ci, --max-file-lines, and --max-fn-lines are only supported on Golden presets (${GOLDEN_PRESETS.join(', ')}).`,
+      );
     }
     const projectName = rawArgName || 'my-p-app';
     const nameValidationError = validateProjectName(projectName);
@@ -405,7 +415,7 @@ export async function dispatchCli(
     if (options.offline) {
       output.info(pc.dim('Presets are generated from bundled blueprints; no downloads are needed.'));
     }
-    if (options.ai === false && !(GOLDEN_PRESETS as readonly string[]).includes(options.preset)) {
+    if (options.ai === false && !isGoldenPreset) {
       output.info(pc.dim('Experimental presets do not include the AI-context bundle; --no-ai has no effect here.'));
     }
     if (EXPERIMENTAL_PRESETS.includes(options.preset)) {
@@ -424,8 +434,8 @@ export async function dispatchCli(
           name: projectName,
           packageManager: (packageManager || preset.project.packageManager) as PackageManager,
         },
-        ...(ciOpt ? { ci: { provider: ciOpt } } : {}),
-        ...(maxFileLinesOpt !== undefined || maxFnLinesOpt !== undefined
+        ...(isGoldenPreset && ciOpt ? { ci: { provider: ciOpt } } : {}),
+        ...(isGoldenPreset && (maxFileLinesOpt !== undefined || maxFnLinesOpt !== undefined)
           ? {
               qualityGate: normalizeQualityGate({
                 maxFileLines: maxFileLinesOpt,
@@ -439,6 +449,12 @@ export async function dispatchCli(
     );
     output.outro(pc.green(`Successfully scaffolded v3 preset "${options.preset}" at ${targetDir}`));
     return { action: 'preset', targetDir };
+  }
+
+  if (hasQualityOrCiFlags) {
+    throw new CliError(
+      `--ci, --max-file-lines, and --max-fn-lines require a Golden preset (--preset ${GOLDEN_PRESETS.join(' | ')}) or --dry-run.`,
+    );
   }
 
   output.clear();

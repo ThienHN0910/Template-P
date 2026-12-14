@@ -52,8 +52,8 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      'max-lines': ['warn', { max: ${maxFileLines}, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['warn', { max: ${maxFnLines}, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: ${maxFileLines}, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: ${maxFnLines}, skipBlankLines: true, skipComments: true }],
     },
   },
   {
@@ -1133,7 +1133,7 @@ export default function AdminPage() {
             <div className="product-actions">
               {roles.map((role) => (
                 <button
-                  key={role.id}
+                  key={role.id || role.name}
                   type="button"
                   className={user.roles.includes(role.name) ? 'button' : 'button button-secondary'}
                   onClick={() => void toggleRole(user, role.name)}
@@ -1400,6 +1400,28 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByRole('button', { name: 'VI' })).toBeTruthy();
+  });
+
+  it('renders admin RBAC controls and profile settings for Admin users', async () => {
+    mocks.getAdminUsers.mockResolvedValueOnce([
+      { id: 'user-1', email: 'ada@example.com', displayName: 'Ada Lovelace', roles: ['Admin'] },
+    ]);
+    mocks.getAdminRoles.mockResolvedValueOnce([
+      { id: 'role-admin', name: 'Admin', permissions: ['users.manage', 'products.write'] },
+      { id: 'role-user', name: 'User', permissions: ['products.read'] },
+    ]);
+
+    renderApp('/login');
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Admin RBAC' }));
+    expect(await screen.findByText('ada@example.com')).toBeTruthy();
+    expect(mocks.getAdminUsers).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Profile' }));
+    expect(await screen.findByLabelText('Display name')).toBeTruthy();
   });
 });
 `;

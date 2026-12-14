@@ -21,8 +21,19 @@ export function buildQualityGateScript(qualityGate: QualityGateConfig): string {
     '  if (parsed?.qualityGate?.maxFnLines) maxFnLines = Number(parsed.qualityGate.maxFnLines);',
     '}',
     '',
-    "const IGNORED_DIRS = new Set(['node_modules', 'dist', 'build', 'bin', 'obj', 'coverage', 'Migrations', 'tests']);",
+    'const IGNORED_DIRS = new Set([',
+    "  'node_modules',",
+    "  'dist',",
+    "  'build',",
+    "  'bin',",
+    "  'obj',",
+    "  'coverage',",
+    "  'Migrations',",
+    "  'tests',",
+    ']);',
     "const SOURCE_EXTS = new Set(['.ts', '.tsx', '.vue', '.cs']);",
+    'const FN_RE =',
+    '  /(?:function\\s+([A-Za-z0-9_]+)|(?:async|public|private|protected|internal)\\s+[A-Za-z0-9_<>\\[\\],.?\\s]+\\s+([A-Za-z0-9_]+)\\s*\\()/;',
     '',
     'function collectSourceFiles(dir, out = []) {',
     '  if (!fs.existsSync(dir)) return out;',
@@ -30,14 +41,23 @@ export function buildQualityGateScript(qualityGate: QualityGateConfig): string {
     '    if (IGNORED_DIRS.has(entry.name)) continue;',
     '    const fullPath = path.join(dir, entry.name);',
     '    if (entry.isDirectory()) collectSourceFiles(fullPath, out);',
-    '    else if (SOURCE_EXTS.has(path.extname(entry.name)) && !/\\.(test|spec|Designer|g)\\./.test(entry.name)) out.push(fullPath);',
+    '    else if (',
+    '      SOURCE_EXTS.has(path.extname(entry.name)) &&',
+    '      !/\\.(test|spec|Designer|g)\\./.test(entry.name)',
+    '    )',
+    '      out.push(fullPath);',
     '  }',
     '  return out;',
     '}',
     '',
     'function isCodeLine(line) {',
     '  const trimmed = line.trim();',
-    "  return trimmed.length > 0 && !trimmed.startsWith('//') && !trimmed.startsWith('/*') && !trimmed.startsWith('*');",
+    '  return (',
+    '    trimmed.length > 0 &&',
+    "    !trimmed.startsWith('//') &&",
+    "    !trimmed.startsWith('/*') &&",
+    "    !trimmed.startsWith('*')",
+    '  );',
     '}',
     '',
     'function checkFile(filePath, failures) {',
@@ -48,10 +68,10 @@ export function buildQualityGateScript(qualityGate: QualityGateConfig): string {
     '  }',
     '  let depth = 0;',
     '  let blockStart = -1;',
-    '  let blockName = "";',
+    "  let blockName = '';",
     '  for (let i = 0; i < raw.length; i += 1) {',
     '    const line = raw[i];',
-    '    const fnMatch = line.match(/(?:function\\s+([A-Za-z0-9_]+)|(?:async|public|private|protected|internal)\\s+[A-Za-z0-9_<>\\[\\],.?\\s]+\\s+([A-Za-z0-9_]+)\\s*\\()/);',
+    '    const fnMatch = line.match(FN_RE);',
     "    const opens = (line.match(/\\{/g) || []).length;",
     "    const closes = (line.match(/\\}/g) || []).length;",
     '    if (blockStart === -1 && fnMatch && opens > 0 && depth <= 2) {',
@@ -62,7 +82,9 @@ export function buildQualityGateScript(qualityGate: QualityGateConfig): string {
     '    if (blockStart !== -1 && depth <= 1 && closes > 0) {',
     '      const length = raw.slice(blockStart, i + 1).filter(isCodeLine).length;',
     '      if (length > maxFnLines) {',
-    '        failures.push(`${filePath}:${blockStart + 1} (${blockName}): ${length} lines exceeds max-fn-lines (${maxFnLines})`);',
+    '        failures.push(',
+    '          `${filePath}:${blockStart + 1} (${blockName}): ${length} lines exceeds max-fn-lines (${maxFnLines})`,',
+    '        );',
     '      }',
     '      blockStart = -1;',
     '    }',
@@ -83,7 +105,13 @@ export function buildQualityGateScript(qualityGate: QualityGateConfig): string {
   );
 }
 
-export function buildGithubCi(isNpm: boolean, hasFrontend: boolean, pmRun: string): string {
+export interface CiTemplateOptions {
+  isNpm: boolean;
+  hasFrontend: boolean;
+}
+
+export function buildGithubCi({ isNpm, hasFrontend }: CiTemplateOptions): string {
+  const pmRun = isNpm ? 'npm run' : 'pnpm';
   const content: string[] = [
     'name: CI',
     '',
@@ -160,7 +188,8 @@ export function buildGithubCi(isNpm: boolean, hasFrontend: boolean, pmRun: strin
   return lines(...content);
 }
 
-export function buildGitlabCi(isNpm: boolean, hasFrontend: boolean, pmRun: string): string {
+export function buildGitlabCi({ isNpm, hasFrontend }: CiTemplateOptions): string {
+  const pmRun = isNpm ? 'npm run' : 'pnpm';
   const content: string[] = [
     'stages:',
     '  - verify',

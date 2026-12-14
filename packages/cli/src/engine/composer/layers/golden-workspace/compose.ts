@@ -19,15 +19,18 @@ export function buildGoldenCompose(projectName: string, isPostgres: boolean, has
     indent + 'SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}',
     indent + 'SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}',
     indent + 'STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}',
-    indent + 'STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT:-http://minio:9000}',
-    indent + 'STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-uploads}',
-    indent + 'STORAGE_S3_ACCESS_KEY: ${STORAGE_S3_ACCESS_KEY:-minioadmin}',
-    indent + 'STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY:-minioadmin}',
+    indent + 'STORAGE_SERVICE_URL: ${STORAGE_SERVICE_URL:-http://minio:9000}',
+    indent + 'STORAGE_REGION: ${STORAGE_REGION:-us-east-1}',
+    indent + 'STORAGE_BUCKET: ${STORAGE_BUCKET:-uploads}',
+    indent + 'STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-minioadmin}',
+    indent + 'STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-minioadmin}',
+    indent + 'STORAGE_FORCE_PATH_STYLE: ${STORAGE_FORCE_PATH_STYLE:-true}',
     indent + 'CACHE_PROVIDER: ${CACHE_PROVIDER:-memory}',
-    indent + 'REDIS_CONNECTION_STRING: ${REDIS_CONNECTION_STRING:-redis:6379}',
+    indent + 'REDIS_CONNECTION: ${REDIS_CONNECTION:-redis:6379}',
     indent + 'EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}',
     indent + 'SMTP_HOST: ${SMTP_HOST:-mailpit}',
     indent + 'SMTP_PORT: ${SMTP_PORT:-1025}',
+    indent + 'OTEL_ENABLED: ${OTEL_ENABLED:-false}',
     indent + 'OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}',
   ];
 
@@ -126,8 +129,8 @@ export function buildGoldenCompose(projectName: string, isPostgres: boolean, has
     '    restart: unless-stopped',
     '    command: server /data --console-address ":9001"',
     '    environment:',
-    '      MINIO_ROOT_USER: ${STORAGE_S3_ACCESS_KEY:-minioadmin}',
-    '      MINIO_ROOT_PASSWORD: ${STORAGE_S3_SECRET_KEY:-minioadmin}',
+    '      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-minioadmin}',
+    '      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:-minioadmin}',
     '    ports:',
     '      - "9000:9000"',
     '      - "9001:9001"',
@@ -228,6 +231,14 @@ export function buildNginxLbConf(hasFrontend: boolean): string {
     '}',
   );
 }
+
+export const COMPOSE_LB_OVERRIDE = lines(
+  '# Combine with infra/compose.yaml when scaling backend replicas behind nginx-lb:',
+  '# docker compose --env-file .env -f infra/compose.yaml -f infra/compose.lb.yaml --profile lb up -d --scale backend=2',
+  'services:',
+  '  backend:',
+  '    ports: !reset []',
+);
 
 export const OTEL_COLLECTOR_YAML = lines(
   'receivers:',

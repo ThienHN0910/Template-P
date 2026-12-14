@@ -54,8 +54,14 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,vue}'],
     rules: {
-      'max-lines': ['warn', { max: ${maxFileLines}, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['warn', { max: ${maxFnLines}, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: ${maxFileLines}, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: ${maxFnLines}, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    files: ['**/*.test.ts'],
+    rules: {
+      'max-lines-per-function': 'off',
     },
   },
 );
@@ -985,6 +991,23 @@ describe('auth and prefs stores', () => {
       status: 401,
     });
     expect(auth.isAuthenticated).toBe(false);
+  });
+
+  it('derives Admin vs standard RBAC flags and translates locales', async () => {
+    mocks.login.mockResolvedValueOnce({
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAtUtc: '2099-01-01T00:00:00Z',
+      user: { ...user, role: 'User', roles: ['User'], permissions: ['products.read'] },
+    });
+    const auth = useAuthStore();
+    await auth.login('user@example.com', 'password123');
+    expect(auth.isAdmin).toBe(false);
+
+    const prefs = usePrefsStore();
+    const enTitle = prefs.t('dashboardTitle');
+    prefs.toggleLocale();
+    expect(prefs.t('dashboardTitle')).not.toBe(enTitle);
   });
 });
 `;

@@ -478,6 +478,9 @@ public class S3StorageService : IStorageService
         return BuildObjectUri(key).ToString();
     }
 
+    private string ResolveRegion() =>
+        string.IsNullOrWhiteSpace(_options.Region) ? "us-east-1" : _options.Region;
+
     private Uri BuildObjectUri(string key)
     {
         var cleanKey = string.Join('/', key.TrimStart('/').Split('/').Select(Uri.EscapeDataString));
@@ -488,8 +491,7 @@ public class S3StorageService : IStorageService
                 ? new Uri($"{baseUrl}/{_options.Bucket}/{cleanKey}")
                 : new Uri($"{baseUrl}/{cleanKey}");
         }
-        var region = string.IsNullOrWhiteSpace(_options.Region) ? "us-east-1" : _options.Region;
-        return new Uri($"https://{_options.Bucket}.s3.{region}.amazonaws.com/{cleanKey}");
+        return new Uri($"https://{_options.Bucket}.s3.{ResolveRegion()}.amazonaws.com/{cleanKey}");
     }
 
     private HttpRequestMessage CreateSignedRequest(
@@ -502,7 +504,7 @@ public class S3StorageService : IStorageService
         var now = DateTime.UtcNow;
         var amzDate = now.ToString("yyyyMMdd'T'HHmmss'Z'");
         var dateStamp = now.ToString("yyyyMMdd");
-        var region = string.IsNullOrWhiteSpace(_options.Region) ? "auto" : _options.Region;
+        var region = ResolveRegion();
         var payloadHash = Sha256Hex(payload);
 
         var req = new HttpRequestMessage(method, uri);

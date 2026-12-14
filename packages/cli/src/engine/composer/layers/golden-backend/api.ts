@@ -904,11 +904,20 @@ public static class ServiceCollectionExtensions
             Environment.GetEnvironmentVariable("STORAGE_PROVIDER") ?? configuration["Storage:Provider"] ?? "Local",
             Environment.GetEnvironmentVariable("STORAGE_LOCAL_PATH") ?? configuration["Storage:LocalPath"] ?? string.Empty,
             Environment.GetEnvironmentVariable("STORAGE_PUBLIC_BASE_URL") ?? configuration["Storage:PublicBaseUrl"],
-            Environment.GetEnvironmentVariable("STORAGE_SERVICE_URL") ?? configuration["Storage:ServiceUrl"],
-            Environment.GetEnvironmentVariable("STORAGE_REGION") ?? configuration["Storage:Region"] ?? "auto",
-            Environment.GetEnvironmentVariable("STORAGE_BUCKET") ?? configuration["Storage:Bucket"] ?? "app-uploads",
-            Environment.GetEnvironmentVariable("STORAGE_ACCESS_KEY") ?? configuration["Storage:AccessKey"],
-            Environment.GetEnvironmentVariable("STORAGE_SECRET_KEY") ?? configuration["Storage:SecretKey"],
+            Environment.GetEnvironmentVariable("STORAGE_SERVICE_URL")
+                ?? Environment.GetEnvironmentVariable("STORAGE_S3_ENDPOINT")
+                ?? configuration["Storage:ServiceUrl"],
+            Environment.GetEnvironmentVariable("STORAGE_REGION") ?? configuration["Storage:Region"] ?? "us-east-1",
+            Environment.GetEnvironmentVariable("STORAGE_BUCKET")
+                ?? Environment.GetEnvironmentVariable("STORAGE_S3_BUCKET")
+                ?? configuration["Storage:Bucket"]
+                ?? "app-uploads",
+            Environment.GetEnvironmentVariable("STORAGE_ACCESS_KEY")
+                ?? Environment.GetEnvironmentVariable("STORAGE_S3_ACCESS_KEY")
+                ?? configuration["Storage:AccessKey"],
+            Environment.GetEnvironmentVariable("STORAGE_SECRET_KEY")
+                ?? Environment.GetEnvironmentVariable("STORAGE_S3_SECRET_KEY")
+                ?? configuration["Storage:SecretKey"],
             bool.TryParse(Environment.GetEnvironmentVariable("STORAGE_FORCE_PATH_STYLE") ?? configuration["Storage:ForcePathStyle"], out var fps) && fps);
         services.AddSingleton(storageOptions);
         if (string.Equals(storageOptions.Provider, "S3", StringComparison.OrdinalIgnoreCase))
@@ -947,7 +956,9 @@ public static class ServiceCollectionExtensions
         // Cache port: Memory (default) or Redis
         services.AddMemoryCache();
         var cacheProvider = Environment.GetEnvironmentVariable("CACHE_PROVIDER") ?? configuration["Cache:Provider"] ?? "Memory";
-        var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION") ?? configuration["Cache:RedisConnection"];
+        var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION")
+            ?? Environment.GetEnvironmentVariable("REDIS_CONNECTION_STRING")
+            ?? configuration["Cache:RedisConnection"];
         if (string.Equals(cacheProvider, "Redis", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(redisConnection))
         {
             services.AddStackExchangeRedisCache(options => options.Configuration = redisConnection);
