@@ -35,6 +35,7 @@ export interface CapabilityDefinition {
   version: string;
   kind: CapabilityKind;
   support: SupportTier;
+  description?: string;
   provides: string[];
   requires: CapabilityConstraint[];
   conflicts: CapabilityConstraint[];

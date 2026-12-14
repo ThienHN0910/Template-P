@@ -2,7 +2,7 @@
 
 This guide explains the architectural changes introduced in Template-P v3.0.0 and how to transition configuration, commands, and project scaffolding workflows.
 
-## Key Changes in v3.0.0
+## Key Changes in v3.0.0 / v3.1.0
 
 Template-P v3 replaces hardcoded template folder combinations with a deterministic **Capability Engine**:
 
@@ -26,12 +26,14 @@ Template-P v3 replaces hardcoded template folder combinations with a determinist
 3. **Strict API-Only Mode**:
    When configuring a project without a frontend (`frontend: 'none'` or preset `dotnet-clean-api`), Template-P v3 strictly omits `apps/frontend`, `packages/api-client`, and frontend-specific root scripts (`api:sync`), leaving a lightweight, pure backend repository.
 
-4. **Project Manifest (`.template-p/manifest.json`)**:
+4. **Project Manifest (`.template-p/manifest.json`) & Lifecycle Commands (`v3.1.0`)**:
    Every generated workspace includes a credential-free project manifest detailing:
-   - Generator version (`3.0.0`)
+   - Generator version (`3.1.0`)
    - Schema version (`1`)
-   - Verified support tier (`verified`)
+   - Honest support tier (`verified` for golden presets, `experimental` for frozen Node/Python stacks)
    - Resolved capability IDs
+
+   In v3.1.0, Golden projects also include third-party adapter ports (`storage/s3`, `cache/redis`, `email/smtp`, `observability/otel`), opt-in Compose profiles (`storage`, `cache`, `email`, `otel`, `lb`), multi-CI workflows (`--ci github|gitlab|both|none`), configurable code-quality gates (`--max-file-lines`, `--max-fn-lines`), and `list`, `explain`, `doctor`, and `add` lifecycle subcommands.
 
 ## Command Compatibility
 

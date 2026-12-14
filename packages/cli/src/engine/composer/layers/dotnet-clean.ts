@@ -1,7 +1,27 @@
 import type { FileOperation } from '../operations.js';
 import { NUGET_VERSIONS } from '../../../versions.js';
 
-export function getDotnetCleanOperations(projectName: string, database = 'postgresql'): FileOperation[] {
+const EF_PROVIDERS: Record<string, { use: string; defaultConnection: string }> = {
+  postgresql: {
+    use: 'UseNpgsql(connectionString)',
+    defaultConnection:
+      'Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=<db_password>',
+  },
+  mysql: {
+    use: 'UseMySQL(connectionString)',
+    defaultConnection: 'Server=localhost;Port=3306;Database=appdb;User=root;Password=<db_password>;',
+  },
+  sqlserver: {
+    use: 'UseSqlServer(connectionString)',
+    defaultConnection:
+      'Server=localhost,1433;Database=appdb;User Id=sa;Password=<db_password>;TrustServerCertificate=True;',
+  },
+  sqlite: { use: 'UseSqlite(connectionString)', defaultConnection: 'Data Source=app.db' },
+};
+
+export function getDotnetCleanSharedOperations(database = 'postgresql'): FileOperation[] {
+  const ef = EF_PROVIDERS[database];
+
   const domainCsproj = `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -56,6 +76,55 @@ public interface IApplicationDbContext
     Task<bool> DeleteProductAsync(Guid id, CancellationToken cancellationToken = default);
 }
 `;
+
+  return [
+    { kind: 'createFile', path: 'apps/backend/src/Domain/Domain.csproj', content: domainCsproj },
+    { kind: 'createFile', path: 'apps/backend/src/Domain/Entities/Product.cs', content: productEntity },
+    { kind: 'createFile', path: 'apps/backend/src/Application/Application.csproj', content: appCsproj },
+    { kind: 'createFile', path: 'apps/backend/src/Application/Products/ProductDto.cs', content: productDto },
+    { kind: 'createFile', path: 'apps/backend/src/Application/Common/Interfaces/IApplicationDbContext.cs', content: iDbContext },
+    {
+      kind: 'createFile',
+      path: 'apps/backend/src/API/appsettings.Development.json',
+      content:
+        JSON.stringify(
+          {
+            Logging: { LogLevel: { Default: 'Debug', 'Microsoft.AspNetCore': 'Information' } },
+            ConnectionStrings: {
+              DefaultConnection: ef
+                ? ef.defaultConnection
+                : database === 'mongodb'
+                  ? 'mongodb://localhost:27017/appdb'
+                  : '',
+            },
+          },
+          null,
+          2,
+        ) + '\n',
+    },
+    {
+      kind: 'createFile',
+      path: 'apps/backend/src/API/Properties/launchSettings.json',
+      content:
+        JSON.stringify(
+          {
+            $schema: 'https://json.schemastore.org/launchsettings.json',
+            profiles: {
+              http: {
+                commandName: 'Project',
+                applicationUrl: 'http://localhost:5000',
+                environmentVariables: { ASPNETCORE_ENVIRONMENT: 'Development' },
+              },
+            },
+          },
+          null,
+          2,
+        ) + '\n',
+    },
+  ];
+}
+
+export function getDotnetCleanOperations(projectName: string, database = 'postgresql'): FileOperation[] {
 
   const apiCsproj = `<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
@@ -126,24 +195,7 @@ public class ProductsController : ControllerBase
 }
 `;
 
-  const efProviders: Record<string, { use: string; defaultConnection: string }> = {
-    postgresql: {
-      use: 'UseNpgsql(connectionString)',
-      defaultConnection:
-        'Host=localhost;Port=5432;Database=appdb;Username=postgres;Password=<db_password>',
-    },
-    mysql: {
-      use: 'UseMySQL(connectionString)',
-      defaultConnection: 'Server=localhost;Port=3306;Database=appdb;User=root;Password=<db_password>;',
-    },
-    sqlserver: {
-      use: 'UseSqlServer(connectionString)',
-      defaultConnection:
-        'Server=localhost,1433;Database=appdb;User Id=sa;Password=<db_password>;TrustServerCertificate=True;',
-    },
-    sqlite: { use: 'UseSqlite(connectionString)', defaultConnection: 'Data Source=app.db' },
-  };
-  const ef = efProviders[database];
+  const ef = EF_PROVIDERS[database];
   const persistenceRegistration = ef
     ? `var configuredConnection = builder.Configuration.GetConnectionString("DefaultConnection");
 var connectionString = string.IsNullOrWhiteSpace(configuredConnection)
@@ -264,11 +316,7 @@ EndGlobal
 
   return [
     { kind: 'createFile', path: 'apps/backend/Backend.sln', content: slnContent },
-    { kind: 'createFile', path: 'apps/backend/src/Domain/Domain.csproj', content: domainCsproj },
-    { kind: 'createFile', path: 'apps/backend/src/Domain/Entities/Product.cs', content: productEntity },
-    { kind: 'createFile', path: 'apps/backend/src/Application/Application.csproj', content: appCsproj },
-    { kind: 'createFile', path: 'apps/backend/src/Application/Products/ProductDto.cs', content: productDto },
-    { kind: 'createFile', path: 'apps/backend/src/Application/Common/Interfaces/IApplicationDbContext.cs', content: iDbContext },
+    ...getDotnetCleanSharedOperations(database),
     { kind: 'createFile', path: 'apps/backend/src/API/API.csproj', content: apiCsproj },
     { kind: 'createFile', path: 'apps/backend/src/API/Controllers/ProductsController.cs', content: productsController },
     { kind: 'createFile', path: 'apps/backend/src/API/Program.cs', content: programCs },
@@ -282,44 +330,6 @@ EndGlobal
             AllowedHosts: '*',
             ConnectionStrings: { DefaultConnection: '' },
             Cors: { AllowedOrigins: ['http://localhost:3000', 'http://localhost:5173'] },
-          },
-          null,
-          2,
-        ) + '\n',
-    },
-    {
-      kind: 'createFile',
-      path: 'apps/backend/src/API/appsettings.Development.json',
-      content:
-        JSON.stringify(
-          {
-            Logging: { LogLevel: { Default: 'Debug', 'Microsoft.AspNetCore': 'Information' } },
-            ConnectionStrings: {
-              DefaultConnection: ef
-                ? ef.defaultConnection
-                : database === 'mongodb'
-                  ? 'mongodb://localhost:27017/appdb'
-                  : '',
-            },
-          },
-          null,
-          2,
-        ) + '\n',
-    },
-    {
-      kind: 'createFile',
-      path: 'apps/backend/src/API/Properties/launchSettings.json',
-      content:
-        JSON.stringify(
-          {
-            $schema: 'https://json.schemastore.org/launchsettings.json',
-            profiles: {
-              http: {
-                commandName: 'Project',
-                applicationUrl: 'http://localhost:5000',
-                environmentVariables: { ASPNETCORE_ENVIRONMENT: 'Development' },
-              },
-            },
           },
           null,
           2,

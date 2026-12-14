@@ -134,18 +134,18 @@ async function verifyHealth(projectDirectory) {
 
 async function verifyGoldenDotnetBase(projectDirectory) {
   const databasePath = path.join(projectDirectory, 'matrix-auth.db');
+  const pgConnection = process.env.MATRIX_CONNECTION_STRING;
   const env = {
     ...process.env,
     JWT_KEY: 'matrix-only-jwt-key-at-least-32-characters',
-    DATABASE_PROVIDER: 'SQLite',
-    CONNECTION_STRING: `Data Source=${databasePath}`,
+    DATABASE_PROVIDER: pgConnection ? 'PostgreSQL' : 'SQLite',
+    CONNECTION_STRING: pgConnection ?? `Data Source=${databasePath}`,
     SEED_ADMIN_EMAIL: 'admin@example.com',
     SEED_ADMIN_PASSWORD: 'admin-password-123',
   };
 
-  // Apply the shipped EF migration and seed against SQLite. This proves
-  // the generated migration, DbContext wiring, and seed path end to end
-  // without needing a PostgreSQL service in the matrix job.
+  // Apply the shipped EF migration and seed against SQLite (or Postgres when
+  // MATRIX_CONNECTION_STRING is set by the postgres-smoke CI job).
   await run(
     'dotnet',
     ['run', '--project', 'apps/backend/src/API/API.csproj', '--no-build', '--', '--seed'],
@@ -160,6 +160,8 @@ async function verifyGoldenDotnetBase(projectDirectory) {
   );
   try {
     await waitForHealthyServer('http://127.0.0.1:5000/api/health');
+    const ready = await fetch('http://127.0.0.1:5000/api/health/ready');
+    if (!ready.ok) throw new Error(`/api/health/ready returned ${ready.status}.`);
 
     const register = await fetch('http://127.0.0.1:5000/api/v1/auth/register', {
       method: 'POST',
@@ -172,10 +174,20 @@ async function verifyGoldenDotnetBase(projectDirectory) {
     });
     if (!register.ok) throw new Error(`Register failed with ${register.status}.`);
     const session = await register.json();
-    if (!session.accessToken) throw new Error('Register did not return an access token.');
+    if (!session.accessToken || !session.refreshToken) {
+      throw new Error('Register did not return accessToken and refreshToken.');
+    }
+
+    const refreshed = await fetch('http://127.0.0.1:5000/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: session.refreshToken }),
+    });
+    if (!refreshed.ok) throw new Error(`Refresh failed with ${refreshed.status}.`);
+    const rotated = await refreshed.json();
 
     const me = await fetch('http://127.0.0.1:5000/api/v1/auth/me', {
-      headers: { authorization: `Bearer ${session.accessToken}` },
+      headers: { authorization: `Bearer ${rotated.accessToken}` },
     });
     if (!me.ok) throw new Error(`Authenticated /me failed with ${me.status}.`);
 
@@ -192,16 +204,50 @@ async function verifyGoldenDotnetBase(projectDirectory) {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${session.accessToken}`,
+        authorization: `Bearer ${rotated.accessToken}`,
       },
       body: JSON.stringify({ name: 'Matrix Product', description: 'Real DB', price: 12.5 }),
     });
     if (create.status !== 201) throw new Error(`Product create failed with ${create.status}.`);
+    const createdProduct = await create.json();
+
+    const list = await fetch('http://127.0.0.1:5000/api/v1/products?search=Matrix', {
+      headers: { authorization: `Bearer ${rotated.accessToken}` },
+    });
+    if (!list.ok) throw new Error(`Product list failed with ${list.status}.`);
+
+    const updated = await fetch(`http://127.0.0.1:5000/api/v1/products/${createdProduct.id}`, {
+      method: 'PUT',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${rotated.accessToken}`,
+      },
+      body: JSON.stringify({ name: 'Matrix Product v2', description: 'Updated', price: 19.99 }),
+    });
+    if (!updated.ok) throw new Error(`Product update failed with ${updated.status}.`);
+
+    const deleted = await fetch(`http://127.0.0.1:5000/api/v1/products/${createdProduct.id}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${rotated.accessToken}` },
+    });
+    if (deleted.status !== 204) throw new Error(`Product delete returned ${deleted.status}, expected 204.`);
+
+    const logout = await fetch('http://127.0.0.1:5000/api/v1/auth/logout', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${rotated.accessToken}`,
+      },
+      body: JSON.stringify({ refreshToken: rotated.refreshToken }),
+    });
+    if (logout.status !== 204) throw new Error(`Logout returned ${logout.status}, expected 204.`);
   } finally {
     await stop(server);
-    await rm(databasePath, { force: true });
-    await rm(`${databasePath}-shm`, { force: true });
-    await rm(`${databasePath}-wal`, { force: true });
+    if (!pgConnection) {
+      await rm(databasePath, { force: true });
+      await rm(`${databasePath}-shm`, { force: true });
+      await rm(`${databasePath}-wal`, { force: true });
+    }
   }
 }
 
@@ -284,6 +330,9 @@ async function verifyMatrixEntry() {
       };
       await run('pnpm', ['install'], { cwd: projectDirectory, env });
       if (preset.startsWith('dotnet-')) {
+        await run('pnpm', ['quality:check'], { cwd: projectDirectory, env });
+        await run(cliPath, ['doctor'], { cwd: projectDirectory, env });
+        await run(cliPath, ['add', 'storage/s3', '--dry-run'], { cwd: projectDirectory, env });
         await run('dotnet', ['build', 'apps/backend/Backend.sln'], { cwd: projectDirectory, env });
         await run('dotnet', ['test', 'apps/backend/Backend.sln', '--no-build'], {
           cwd: projectDirectory,

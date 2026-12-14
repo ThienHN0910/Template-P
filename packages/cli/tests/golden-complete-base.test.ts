@@ -58,11 +58,13 @@ describe('golden complete base', () => {
     expect(migrations).toContain('ApplicationDbContextModelSnapshot.cs');
 
     const program = read(target, 'apps/backend/src/API/Program.cs');
-    expect(program).toContain('UseNpgsql');
-    expect(program).toContain('AddJwtBearer');
+    const extensions = read(target, 'apps/backend/src/API/Extensions/ServiceCollectionExtensions.cs');
+    const seeder = read(target, 'apps/backend/src/Infrastructure/Persistence/DatabaseSeeder.cs');
+    expect(extensions).toContain('UseNpgsql');
+    expect(extensions).toContain('AddJwtBearer');
     expect(program).toContain('MigrateAsync');
     expect(program).not.toContain('EnsureCreatedAsync');
-    expect(program).toContain('SEED_ADMIN_EMAIL');
+    expect(seeder).toContain('SEED_ADMIN_EMAIL');
 
     const compose = read(target, 'infra/compose.yaml');
     expect(compose).toContain('postgres:');

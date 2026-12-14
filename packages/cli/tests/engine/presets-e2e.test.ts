@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { scaffoldStack } from '../../src/engine/scaffolder.js';
-import { BUILTIN_PRESETS } from '../../src/engine/configuration/presets.js';
+import { BUILTIN_PRESETS, GOLDEN_PRESETS } from '../../src/engine/configuration/presets.js';
 
 describe('Level 5 Representative Presets End-to-End', () => {
   it('scaffolds and verifies manifest for every built-in preset', async () => {
@@ -16,8 +16,11 @@ describe('Level 5 Representative Presets End-to-End', () => {
         const manifestRaw = await fsp.readFile(path.join(tmpDir, '.template-p/manifest.json'), 'utf8');
         const manifest = JSON.parse(manifestRaw);
         expect(manifest.schemaVersion).toBe(1);
-        expect(manifest.generatorVersion).toMatch(/^3\.0\.0/);
-        expect(manifest.supportTier).toBe('verified');
+        expect(manifest.generatorVersion).toMatch(/^3\./);
+        const expectedTier = (GOLDEN_PRESETS as readonly string[]).includes(presetName)
+          ? 'verified'
+          : 'experimental';
+        expect(manifest.supportTier).toBe(expectedTier);
         expect(manifest.capabilities.length).toBeGreaterThan(0);
 
         const configRaw = await fsp.readFile(path.join(tmpDir, 'template-p.config.json'), 'utf8');

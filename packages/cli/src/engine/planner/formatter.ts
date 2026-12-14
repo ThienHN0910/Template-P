@@ -4,6 +4,10 @@ export function formatPlanText(plan: ExecutionPlan): string {
   const lines = [
     `=== Execution Plan for "${plan.projectName}" ===`,
     `Support Tier: ${plan.supportTier}`,
+    ...(plan.ciProvider ? [`CI Provider: ${plan.ciProvider}`] : []),
+    ...(plan.qualityGate
+      ? [`Quality Gate: max-file-lines=${plan.qualityGate.maxFileLines}, max-fn-lines=${plan.qualityGate.maxFnLines}`]
+      : []),
     '',
     'Capabilities:',
     ...plan.plannedCapabilities.map((c) => `  - ${c}`),

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getDotnetEfSqlServerOperations } from '../../../src/engine/composer/layers/dotnet-ef-sqlserver.js';
-import { getDotnetEfMySqlOperations } from '../../../src/engine/composer/layers/dotnet-ef-mysql.js';
-import { getDotnetEfSqliteOperations } from '../../../src/engine/composer/layers/dotnet-ef-sqlite.js';
+import { getDotnetEfOperations } from '../../../src/engine/composer/layers/dotnet-ef.js';
 import { getDotnetMongoDbOperations } from '../../../src/engine/composer/layers/dotnet-mongodb.js';
 
 describe('.NET 10 Persistence Adapters', () => {
   it('generates SQL Server EF Core adapter with Microsoft.EntityFrameworkCore.SqlServer', () => {
-    const ops = getDotnetEfSqlServerOperations();
+    const ops = getDotnetEfOperations('sqlserver');
     const csproj = ops.find((o) => o.path === 'apps/backend/src/Infrastructure/Infrastructure.csproj') as any;
     expect(csproj).toBeDefined();
     expect(csproj.content).toContain('Microsoft.EntityFrameworkCore.SqlServer');
@@ -21,7 +19,7 @@ describe('.NET 10 Persistence Adapters', () => {
   });
 
   it('generates MySQL EF Core adapter with MySql.EntityFrameworkCore', () => {
-    const ops = getDotnetEfMySqlOperations();
+    const ops = getDotnetEfOperations('mysql');
     const csproj = ops.find((o) => o.path === 'apps/backend/src/Infrastructure/Infrastructure.csproj') as any;
     expect(csproj).toBeDefined();
     expect(csproj.content).toContain('MySql.EntityFrameworkCore');
@@ -34,7 +32,7 @@ describe('.NET 10 Persistence Adapters', () => {
   });
 
   it('generates SQLite EF Core adapter with Microsoft.EntityFrameworkCore.Sqlite', () => {
-    const ops = getDotnetEfSqliteOperations();
+    const ops = getDotnetEfOperations('sqlite');
     const csproj = ops.find((o) => o.path === 'apps/backend/src/Infrastructure/Infrastructure.csproj') as any;
     expect(csproj).toBeDefined();
     expect(csproj.content).toContain('Microsoft.EntityFrameworkCore.Sqlite');

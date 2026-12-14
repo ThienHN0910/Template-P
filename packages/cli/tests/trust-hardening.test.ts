@@ -186,10 +186,10 @@ describe('allowlisted installer commands', () => {
     expect(dotnet).toBeDefined();
     expect(dotnet?.installerCommand.linux.steps).toEqual([
       { file: 'sudo', args: ['apt', 'update'] },
-      { file: 'sudo', args: ['apt', 'install', '-y', 'dotnet-sdk-8.0'] },
+      { file: 'sudo', args: ['apt', 'install', '-y', 'dotnet-sdk-10.0'] },
     ]);
     expect(formatInstallerCommand(dotnet!.installerCommand.win32)).toContain(
-      'winget install Microsoft.DotNet.SDK.8'
+      'winget install Microsoft.DotNet.SDK.10'
     );
   });
 });

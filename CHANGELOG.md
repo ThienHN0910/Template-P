@@ -5,6 +5,30 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+## [3.1.0] - 2026-12-14
+
+### CLI Lifecycle & Architecture
+
+- Added lifecycle subcommands:
+  - `list` — displays all built-in presets and registered capabilities with honest `verified` / `experimental` support tiers.
+  - `explain <capability>` — inspects capability metadata, dependencies, conflicts, contracts, and runtime requirements.
+  - `doctor [dir]` — read-only environment diagnostics for `.NET 10`, `Node 22.13+`, `Python 3.13`, `Git`, `Docker`, and optional workspace `.template-p/manifest.json` verification.
+  - `add <capability> [dir]` — safely enables and emits `storage/s3`, `cache/redis`, `email/smtp`, `observability/otel`, `ci/github`, `ci/gitlab`, and `infra/lb` into an existing Golden Base project (`--dry-run` preview, dirty Git working tree & modified-managed-file guards unless `--force`, manifest/config updates).
+- Extracted `dispatchCli(argv, adapters)` and `CommandRunner` seams; collapsed EF Core provider layers into `dotnet-ef.ts`; made `ai-context.ts` the single owner of AI bundle generation; fixed `--version` / `--help` exit codes; enforced honest `supportTier` resolution in manifests and plans.
+- Added `--ci <github|gitlab|both|none>`, `--max-file-lines <n>`, and `--max-fn-lines <n>` (defaults: `github`, `350`, `60`), persisting settings in `template-p.config.json`.
+- Patched critical legacy v2 bugs: `__BE_PORT__` token substitution across frontend proxies, `.NET --db none` startup without EF SQLite errors, and sanitized pinned `mcp.json`.
+
+### Golden Base (.NET 10 DDD, Vue 3 & React)
+
+- Upgraded the Golden `.NET 10` Clean Architecture backend (`Backend.sln`, Domain, Application, Infrastructure, EF Migrations for PostgreSQL and SQLite, API, xUnit `WebApplicationFactory` integration tests):
+  - Policy-based RBAC (`Role`, `Permission`, `/api/v1/admin/users`, `/api/v1/admin/roles`), database-persisted refresh-token rotation (`/api/v1/auth/refresh`) and revocation (`/api/v1/auth/logout`).
+  - Full `Products` CRUD (`/api/v1/products` paginated/searchable `GET`, `GET/{id}`, `POST`, `PUT`, `DELETE`) and `/api/v1/storage/upload`.
+  - Application capability ports (`IStorageService`, `IEmailSender`, `ICacheService`, `IBackgroundJobQueue`) with zero-infra default adapters paired with opt-in S3/R2/MinIO, Redis, SMTP, and OpenTelemetry adapters.
+  - Global RFC ProblemDetails exception handling, correlation IDs, fixed-window rate limiting, `/api/health/ready`, Scalar interactive OpenAPI UI (`/scalar/v1` in Development), and `API.http` REST request collection.
+- Upgraded Golden Vue 3 & React frontends + `@project/api-client`:
+  - Automatic single-flight 401 token refresh retry, Products CRUD + search + pagination + image upload, Admin RBAC management page, Profile page, persistent Dark/Light theme, `en`/`vi` i18n switching, and toast notifications.
+- Added cross-stack CI quality gates (`scripts/check-quality-gates.mjs` + GitHub Actions / GitLab CI jobs) and lightweight `infra/compose.yaml` opt-in profiles (`storage` MinIO, `cache` Redis, `email` Mailpit, `otel`, `lb` Nginx load balancer) with container healthchecks.
+
 ### CI fixes
 
 - Generated `.mcp.json` is now emitted in the generated project's

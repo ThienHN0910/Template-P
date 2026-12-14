@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { inspectText, scanPolicy } from './content-policy.mjs';
+import { FIRST_PARTY_CONTENT_POLICY } from './first-party-content-policy.mjs';
 
 const execFile = promisify(execFileCallback);
 
@@ -68,10 +69,7 @@ test('CLI source is English-only outside explicit locale resources', async () =>
     root,
     roots: ['packages/cli/src', 'templates/frontend'],
     excludePrefixes: [],
-    vietnameseLocaleFiles: [
-      'packages/cli/src/scaffolder/locales/vue.ts',
-      'templates/frontend/vue3-vite/src/i18n.ts',
-    ],
+    vietnameseLocaleFiles: FIRST_PARTY_CONTENT_POLICY.vietnameseLocaleFiles,
   });
   assert.deepEqual(violations, []);
 });

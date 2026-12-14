@@ -1,3 +1,10 @@
+export type CiProvider = 'github' | 'gitlab' | 'both' | 'none';
+
+export interface QualityGateConfig {
+  maxFileLines: number;
+  maxFnLines: number;
+}
+
 export interface StackConfiguration {
   schemaVersion: 1;
   project: {
@@ -28,8 +35,15 @@ export interface StackConfiguration {
   capabilities: {
     auth?: string;
     cache?: string;
+    storage?: string;
+    email?: string;
     jobs?: string;
     observability?: string;
+    loadBalancer?: boolean;
     ai?: string[];
   };
+  ci?: {
+    provider: CiProvider;
+  };
+  qualityGate?: QualityGateConfig;
 }

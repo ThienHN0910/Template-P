@@ -13,26 +13,29 @@ public static class DependencyInjection
         var provider = configuration.GetValue<string>("DatabaseProvider")?.ToLowerInvariant() ?? "__DB_PROVIDER__";
         var connectionString = configuration.GetConnectionString("DefaultConnection") ?? "__DB_CONNECTION__";
 
-        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        if (!string.Equals(provider, "none", StringComparison.OrdinalIgnoreCase))
         {
-            switch (provider)
+            services.AddDbContext<ApplicationDbContext>((sp, options) =>
             {
-                case "postgres":
-                case "postgresql":
-                    options.UseNpgsql(connectionString, b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
-                    break;
-                case "mysql":
-                case "mariadb":
-                    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString), b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
-                    break;
-                case "sqlite":
-                default:
-                    options.UseSqlite(connectionString, b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
-                    break;
-            }
-        });
+                switch (provider)
+                {
+                    case "postgres":
+                    case "postgresql":
+                        options.UseNpgsql(connectionString, b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
+                        break;
+                    case "mysql":
+                    case "mariadb":
+                        options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString), b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
+                        break;
+                    case "sqlite":
+                    default:
+                        options.UseSqlite(connectionString, b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
+                        break;
+                }
+            });
 
-        services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+            services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+        }
 
         return services;
     }

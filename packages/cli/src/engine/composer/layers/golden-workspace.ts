@@ -1,6 +1,15 @@
 import type { FileOperation } from '../operations.js';
-import { DOCKER_IMAGES, NPM_VERSIONS } from '../../../versions.js';
-import { buildAiContextExtraFiles } from '../../../ai-context.js';
+import type { CiProvider, QualityGateConfig } from '../../configuration/schema.js';
+import { DEFAULT_QUALITY_GATE } from '../../configuration/normalizer.js';
+import { NPM_VERSIONS } from '../../../versions.js';
+import { buildAiContextFiles } from '../../../ai-context.js';
+import { buildGithubCi, buildGitlabCi, buildQualityGateScript } from './golden-workspace/ci-quality.js';
+import {
+  buildGoldenCompose,
+  buildNginxLbConf,
+  COMPOSE_LB_OVERRIDE,
+  OTEL_COLLECTOR_YAML,
+} from './golden-workspace/compose.js';
 import { escapeForDoubleQuotes } from './workspace-base.js';
 
 /**
@@ -28,6 +37,8 @@ export interface GoldenWorkspaceOptions {
   frontend: 'vue' | 'react' | 'none';
   /** Emit the AI-context bundle (AGENTS/CLAUDE/skills/MCP). Default true. */
   aiContext?: boolean;
+  ciProvider?: CiProvider;
+  qualityGate?: QualityGateConfig;
 }
 
 const API_PROJECT = 'apps/backend/src/API/API.csproj';
@@ -44,6 +55,8 @@ function lines(...content: string[]): string {
 
 export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): FileOperation[] {
   const { projectName, database, frontend } = options;
+  const ciProvider = options.ciProvider ?? 'github';
+  const qualityGate = options.qualityGate ?? DEFAULT_QUALITY_GATE;
   const isNpm = options.packageManager === 'npm';
   const isPnpm = options.packageManager === 'pnpm';
   const hasFrontend = frontend !== 'none';
@@ -72,25 +85,33 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     { kind: 'createFile', path: '.gitattributes', content: GITATTRIBUTES },
     { kind: 'createFile', path: '.prettierrc.json', content: PRETTIER_CONFIG },
     { kind: 'createFile', path: '.prettierignore', content: PRETTIER_IGNORE },
-    { kind: 'createFile', path: COMPOSE_FILE, content: buildCompose(projectName, isPostgres, hasFrontend) },
+    { kind: 'createFile', path: 'scripts/check-quality-gates.mjs', content: buildQualityGateScript(qualityGate) },
+    { kind: 'createFile', path: COMPOSE_FILE, content: buildGoldenCompose(projectName, isPostgres, hasFrontend) },
+    { kind: 'createFile', path: 'infra/compose.lb.yaml', content: COMPOSE_LB_OVERRIDE },
+    { kind: 'createFile', path: 'infra/nginx/lb.conf', content: buildNginxLbConf(hasFrontend) },
+    { kind: 'createFile', path: 'infra/otel-collector.yaml', content: OTEL_COLLECTOR_YAML },
     { kind: 'createFile', path: 'apps/backend/Dockerfile', content: BACKEND_DOCKERFILE },
-    { kind: 'createFile', path: '.github/workflows/ci.yml', content: buildCi(isNpm, hasFrontend, pmRun) },
-    ...(options.aiContext === false
-      ? []
-      : [
-          {
-            kind: 'createFile' as const,
-            path: 'AGENTS.md',
-            content: buildAgentsMd({ projectName, database, frontend, hasFrontend, isPostgres, pmRun, installCommand }),
-          },
-          { kind: 'createFile' as const, path: 'CLAUDE.md', content: buildClaudeMd(projectName) },
-        ]),
     {
       kind: 'createFile',
       path: 'README.md',
       content: buildReadme({ projectName, database, frontend, hasFrontend, isPostgres, pmRun, installCommand }),
     },
   ];
+
+  if (ciProvider === 'github' || ciProvider === 'both') {
+    operations.push({
+      kind: 'createFile',
+      path: '.github/workflows/ci.yml',
+      content: buildGithubCi({ isNpm, hasFrontend }),
+    });
+  }
+  if (ciProvider === 'gitlab' || ciProvider === 'both') {
+    operations.push({
+      kind: 'createFile',
+      path: '.gitlab-ci.yml',
+      content: buildGitlabCi({ isNpm, hasFrontend }),
+    });
+  }
 
   if (isPnpm) {
     // Emitted here as well as in workspace-base so the golden workspace is
@@ -109,13 +130,10 @@ export function getGoldenWorkspaceOperations(options: GoldenWorkspaceOptions): F
     );
   }
 
-  // AI-native bundle (Phase C): Cursor/Copilot pointers, pinned MCP
-  // config, and six curated skills. AGENTS.md/CLAUDE.md above are the
-  // tailored guides; the same bundle is available for existing
-  // projects via `--ai-context`.
+  // AI-native bundle (Phase C): single ownership via ai-context.ts.
   if (options.aiContext !== false) {
     operations.push(
-      ...buildAiContextExtraFiles({
+      ...buildAiContextFiles({
         projectName,
         frontend,
         database,
@@ -154,13 +172,22 @@ function buildRootPackageJson(args: RootPackageJsonArgs): string {
     ...(hasFrontend ? { 'build:frontend': frontendRun('build') } : {}),
     test: hasFrontend ? `${pmRun} test:backend && ${pmRun} test:frontend` : `${pmRun} test:backend`,
     'test:backend': `dotnet test ${BACKEND_SOLUTION}`,
-    ...(hasFrontend ? { 'test:frontend': frontendRun('test') } : {}),
+    ...(hasFrontend
+      ? {
+          'test:frontend': `${
+            isNpm
+              ? 'npm run test --workspace=@project/api-client'
+              : 'pnpm --filter @project/api-client test'
+          } && ${frontendRun('test')}`,
+        }
+      : {}),
     // Without a frontend there is no ESLint target; the Prettier check is
     // the lint gate for the remaining config/docs files.
     lint: hasFrontend ? `${pmRun} lint:frontend` : 'prettier --check .',
     ...(hasFrontend ? { 'lint:frontend': frontendRun('lint') } : {}),
     format: 'prettier --write .',
     'format:check': 'prettier --check .',
+    'quality:check': 'node ./scripts/check-quality-gates.mjs',
     'db:migrate': `dotnet run --project ${API_PROJECT} -- --migrate`,
     'db:seed': `dotnet run --project ${API_PROJECT} -- --seed`,
     'docker:up': `${COMPOSE_CMD} up --build -d`,
@@ -250,6 +277,23 @@ function buildEnvExample(projectName: string, isPostgres: boolean, hasFrontend: 
     '# Leave blank to skip admin seeding.',
     'SEED_ADMIN_EMAIL=',
     'SEED_ADMIN_PASSWORD=',
+    '',
+    '# Optional capability adapters (zero-infra defaults active out of the box).',
+    '# Pair with docker compose --profile storage | cache | email | otel | lb',
+    'STORAGE_PROVIDER=local',
+    'STORAGE_SERVICE_URL=http://localhost:9000',
+    'STORAGE_REGION=us-east-1',
+    'STORAGE_BUCKET=uploads',
+    'STORAGE_ACCESS_KEY=minioadmin',
+    'STORAGE_SECRET_KEY=minioadmin',
+    'STORAGE_FORCE_PATH_STYLE=true',
+    'CACHE_PROVIDER=memory',
+    'REDIS_CONNECTION=localhost:6379',
+    'EMAIL_PROVIDER=console',
+    'SMTP_HOST=localhost',
+    'SMTP_PORT=1025',
+    'OTEL_ENABLED=false',
+    'OTEL_EXPORTER_OTLP_ENDPOINT=',
   );
 
   if (hasFrontend) {
@@ -409,126 +453,12 @@ const PRETTIER_IGNORE = lines(
   '.template-p/',
   'template-p.config.json',
   'infra/compose.yaml',
+  'infra/otel-collector.yaml',
   '.github/workflows/ci.yml',
+  '.gitlab-ci.yml',
   'apps/backend/src/API/appsettings.json',
   'apps/backend/src/API/appsettings.Development.json',
 );
-
-function buildCompose(projectName: string, isPostgres: boolean, hasFrontend: boolean): string {
-  // Backend environment shared by the migrate init service and the API.
-  // In Docker the API always talks to the compose network, so the
-  // connection string is built here instead of reusing the host-oriented
-  // CONNECTION_STRING from .env.
-  const backendEnvironment = (indent: string): string[] => [
-    indent + 'ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}',
-    indent + `DATABASE_PROVIDER: ${isPostgres ? 'PostgreSQL' : 'SQLite'}`,
-    isPostgres
-      ? indent +
-        'CONNECTION_STRING: Host=postgres;Port=5432;Database=${DB_NAME:-appdb};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:?DB_PASSWORD is required - set it in .env}'
-      : indent + 'CONNECTION_STRING: Data Source=/data/app.db',
-    indent + 'JWT_KEY: ${JWT_KEY:?JWT_KEY is required - set a value of at least 32 characters in .env}',
-    indent + 'JWT_ISSUER: ${JWT_ISSUER:-' + projectName + '}',
-    indent + 'JWT_AUDIENCE: ${JWT_AUDIENCE:-' + projectName + '-client}',
-    indent + 'CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}',
-    indent + 'SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}',
-    indent + 'SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}',
-  ];
-
-  const backendBuild = (indent: string): string[] => [
-    indent + 'build:',
-    indent + '  context: ..',
-    indent + '  dockerfile: apps/backend/Dockerfile',
-    indent + `image: ${projectName}-backend:latest`,
-  ];
-
-  const sqliteVolume = (indent: string): string[] =>
-    isPostgres ? [] : [indent + 'volumes:', indent + '  - app-data:/data'];
-
-  const content: string[] = [
-    '# Full-stack docker compose for local development and demos.',
-    '# Requires a .env file at the repo root (see .env.example); the root',
-    '# scripts pass --env-file .env because this file lives in infra/.',
-    '# The migrate service applies EF Core migrations and exits; the API',
-    '# only starts after it completes successfully.',
-    'services:',
-  ];
-
-  if (isPostgres) {
-    content.push(
-      '  postgres:',
-      `    image: ${DOCKER_IMAGES.postgres}`,
-      '    restart: unless-stopped',
-      '    environment:',
-      '      POSTGRES_DB: ${DB_NAME:-appdb}',
-      '      POSTGRES_USER: ${DB_USER:-postgres}',
-      '      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required - set it in .env}',
-      '    ports:',
-      '      - "${DB_PORT:-5432}:5432"',
-      '    volumes:',
-      '      - pgdata:/var/lib/postgresql/data',
-      '    healthcheck:',
-      '      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]',
-      '      interval: 5s',
-      '      timeout: 5s',
-      '      retries: 10',
-      '',
-    );
-  }
-
-  content.push(
-    '  migrate:',
-    ...backendBuild('    '),
-    '    command: ["--migrate"]',
-    '    environment:',
-    ...backendEnvironment('      '),
-    ...sqliteVolume('    '),
-  );
-  if (isPostgres) {
-    content.push('    depends_on:', '      postgres:', '        condition: service_healthy');
-  }
-
-  content.push(
-    '',
-    '  backend:',
-    ...backendBuild('    '),
-    '    restart: unless-stopped',
-    '    environment:',
-    ...backendEnvironment('      '),
-    '    ports:',
-    '      - "5000:5000"',
-    ...sqliteVolume('    '),
-    '    depends_on:',
-    '      migrate:',
-    '        condition: service_completed_successfully',
-  );
-  if (isPostgres) {
-    content.push('      postgres:', '        condition: service_healthy');
-  }
-
-  if (hasFrontend) {
-    content.push(
-      '',
-      '  frontend:',
-      '    build:',
-      '      context: ..',
-      '      dockerfile: apps/frontend/Dockerfile',
-      '      args:',
-      '        # Baked into the browser bundle at build time, so this must be',
-      '        # an address the browser can reach, not the compose hostname.',
-      '        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5000}',
-      `    image: ${projectName}-frontend:latest`,
-      '    restart: unless-stopped',
-      '    ports:',
-      '      - "3000:80"',
-      '    depends_on:',
-      '      - backend',
-    );
-  }
-
-  content.push('', 'volumes:', isPostgres ? '  pgdata:' : '  app-data:');
-
-  return lines(...content);
-}
 
 const BACKEND_DOCKERFILE = lines(
   '# syntax=docker/dockerfile:1',
@@ -559,8 +489,10 @@ const BACKEND_DOCKERFILE = lines(
   '',
   '# /data holds the SQLite database file when that variant is used; the',
   '# named volume inherits this ownership on first use so the non-root',
-  '# app user can write to it.',
-  'RUN mkdir -p /data && chown app:app /data',
+  '# app user can write to it. curl powers container healthchecks.',
+  'RUN apt-get update && apt-get install -y --no-install-recommends curl \\',
+  '    && rm -rf /var/lib/apt/lists/* \\',
+  '    && mkdir -p /data && chown app:app /data',
   '',
   'COPY --from=build /app/publish .',
   '',
@@ -672,73 +604,6 @@ const FRONTEND_NGINX_CONF = lines(
   '}',
 );
 
-function buildCi(isNpm: boolean, hasFrontend: boolean, pmRun: string): string {
-  const content: string[] = [
-    'name: CI',
-    '',
-    'on:',
-    '  push:',
-    '  pull_request:',
-    '',
-    'permissions:',
-    '  contents: read',
-    '',
-    'concurrency:',
-    '  group: ${{ github.workflow }}-${{ github.ref }}',
-    '  cancel-in-progress: true',
-    '',
-    'jobs:',
-    '  backend:',
-    '    name: Backend (.NET)',
-    '    runs-on: ubuntu-latest',
-    '    timeout-minutes: 15',
-    '    env:',
-    '      DOTNET_NOLOGO: "true"',
-    '      DOTNET_CLI_TELEMETRY_OPTOUT: "true"',
-    '    steps:',
-    '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
-    '      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0',
-    '        with:',
-    '          dotnet-version: 10.0.x',
-    `      - run: dotnet restore ${BACKEND_SOLUTION}`,
-    `      - run: dotnet build ${BACKEND_SOLUTION} --configuration Release --no-restore`,
-    `      - run: dotnet test ${BACKEND_SOLUTION} --configuration Release --no-build`,
-  ];
-
-  if (hasFrontend) {
-    content.push(
-      '',
-      '  frontend:',
-      '    name: Frontend',
-      '    runs-on: ubuntu-latest',
-      '    timeout-minutes: 15',
-      '    steps:',
-      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
-    );
-    if (!isNpm) {
-      content.push(
-        '      # Version comes from the packageManager field in package.json.',
-        '      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1',
-      );
-    }
-    content.push(
-      '      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
-      '        with:',
-      '          node-version: 22',
-      `          cache: ${isNpm ? 'npm' : 'pnpm'}`,
-      // The cache step above needs a committed lockfile; install stays
-      // non-frozen so the first push still passes before one exists.
-      isNpm ? '      - run: npm install --no-audit --no-fund' : '      - run: pnpm install --no-frozen-lockfile',
-      `      - run: ${pmRun} lint`,
-      `      - run: ${pmRun} format:check`,
-      `      - run: ${pmRun} test:frontend`,
-      `      - run: ${pmRun} build:frontend`,
-    );
-  }
-
-  return lines(...content);
-}
-
 interface DocsArgs {
   projectName: string;
   database: 'postgresql' | 'sqlite';
@@ -755,117 +620,6 @@ function stackSummary(args: DocsArgs): string {
   return frontendLabel
     ? `.NET 10 API (clean architecture), ${frontendLabel} frontend, EF Core with ${databaseLabel}`
     : `.NET 10 API (clean architecture), EF Core with ${databaseLabel}`;
-}
-
-function buildAgentsMd(args: DocsArgs): string {
-  const { projectName, hasFrontend, isPostgres, pmRun, installCommand } = args;
-  const content: string[] = [
-    `# ${projectName} - Agent Guide`,
-    '',
-    `Stack: ${stackSummary(args)}.`,
-    '',
-    '## Commands',
-    '',
-    `- Install: \`${installCommand}\` and \`dotnet restore ${BACKEND_SOLUTION}\``,
-    `- Dev (all): \`${pmRun} dev\`${hasFrontend ? ' - API on http://localhost:5000, frontend on http://localhost:3000' : ' - API on http://localhost:5000'}`,
-    `- Dev (API only): \`${pmRun} dev:backend\``,
-    ...(hasFrontend ? [`- Dev (frontend only): \`${pmRun} dev:frontend\``] : []),
-    `- Build: \`${pmRun} build\``,
-    `- Test: \`${pmRun} test\` (backend: \`${pmRun} test:backend\`${hasFrontend ? `, frontend: \`${pmRun} test:frontend\`` : ''})`,
-    `- Lint / format check: \`${pmRun} lint\` and \`${pmRun} format:check\``,
-    `- Migrate: \`${pmRun} db:migrate\` - Seed: \`${pmRun} db:seed\``,
-    `- Full stack in Docker: \`${pmRun} docker:up\`, logs: \`${pmRun} docker:logs\`, stop: \`${pmRun} docker:down\``,
-    ...(isPostgres ? [`- Local database only: \`${pmRun} infra:up\` / \`${pmRun} infra:down\``] : []),
-    '',
-    'Before finishing any change, run the relevant verification commands:',
-    `\`${pmRun} test\`, \`${pmRun} lint\`, \`${pmRun} format:check\`, and \`${pmRun} build\`.`,
-    'Do not claim a change works without running them.',
-    '',
-    '## Architecture boundaries',
-    '',
-    '- `apps/backend/src/Domain` - entities and domain rules. No dependencies',
-    '  on other projects, EF Core, or ASP.NET.',
-    '- `apps/backend/src/Application` - use cases, DTOs, and interfaces',
-    '  (including the DbContext abstraction). Depends on Domain only.',
-    '- `apps/backend/src/Infrastructure` - EF Core DbContext, migrations, and',
-    '  external-service implementations. Depends on Application and Domain.',
-    '- `apps/backend/src/API` - controllers, DI composition root, auth, and',
-    '  HTTP concerns. Keep business logic out of controllers.',
-    '- `apps/backend/tests/API.Tests` - backend tests. Add tests for new',
-    '  endpoints and business rules here.',
-  ];
-
-  if (hasFrontend) {
-    content.push(
-      '- `apps/frontend` - Vite SPA on port 3000. Talks to the API through',
-      '  `packages/api-client`; do not scatter raw fetch calls with hard-coded',
-      '  base URLs through components.',
-      '- `packages/api-client` - shared API client and DTO types used by the',
-      '  frontend. Keep its types in sync with the API contracts.',
-    );
-  }
-
-  content.push(
-    '',
-    '## API and auth conventions',
-    '',
-    '- Health check: `GET /api/health`.',
-    '- Auth: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and',
-    '  `GET /api/v1/auth/me` (Bearer JWT). Products: `/api/v1/products`.',
-    '  New endpoints require authorization unless there is an explicit',
-    '  reason to allow anonymous access.',
-    '- Passwords are only ever stored hashed. Never log passwords, tokens,',
-    '  or connection strings.',
-    '- JWT settings come from the environment: `JWT_KEY` (at least 32',
-    '  characters), `JWT_ISSUER`, `JWT_AUDIENCE`. Browser origins allowed by',
-    '  CORS come from `CORS_ALLOWED_ORIGINS` (comma-separated).',
-    '',
-    '## Database and migrations',
-    '',
-    `- Connection string comes from the \`CONNECTION_STRING\` environment`,
-    `  variable (${isPostgres ? 'PostgreSQL via Npgsql' : 'SQLite file'}). Never hard-code credentials in code or appsettings.`,
-    '- Apply migrations with `' + pmRun + ' db:migrate` (runs the API with',
-    '  `--migrate`). Seed data with `' + pmRun + ' db:seed` (`--seed`); the',
-    '  optional admin account comes from `SEED_ADMIN_EMAIL` /',
-    '  `SEED_ADMIN_PASSWORD`.',
-    '- Create a migration with `dotnet ef migrations add <Name>` using the',
-    '  Infrastructure project and the API as startup project (see README).',
-    '  Review the generated migration before committing it. Never edit a',
-    '  migration that has already been applied anywhere, and never hand-edit',
-    '  the model snapshot - regenerate instead.',
-    '',
-    '## Rules',
-    '',
-    '- Never commit `.env` or real secrets. `.env.example` holds placeholders',
-    '  only; keep it updated when adding a new environment variable.',
-    '- Keep the API on port 5000' + (hasFrontend ? ' and the frontend on port 3000' : '') + ' unless the change',
-    '  explicitly requires otherwise - compose, CORS, and docs assume them.',
-    '- Prefer small, focused changes. Match the existing code style',
-    '  (.editorconfig for C#, Prettier for JS/TS/JSON/YAML/Markdown).',
-  );
-
-  return lines(...content);
-}
-
-function buildClaudeMd(projectName: string): string {
-  return lines(
-    `# ${projectName} - Claude Guide`,
-    '',
-    '@AGENTS.md',
-    '',
-    'The shared project guide above (AGENTS.md) is the source of truth for',
-    'stack, commands, architecture boundaries, and conventions. Read it',
-    'before making changes.',
-    '',
-    'Claude-specific notes:',
-    '',
-    '- Run the verification commands from AGENTS.md before reporting a',
-    '  change as done, and show the actual output when something fails.',
-    '- Ask before destructive database operations (dropping tables,',
-    '  resetting migrations, `docker compose down -v`).',
-    '- When adding an environment variable, update `.env.example`,',
-    '  `infra/compose.yaml`, and the README configuration list together.',
-  );
 }
 
 function buildReadme(args: DocsArgs): string {

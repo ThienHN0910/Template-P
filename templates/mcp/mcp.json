@@ -2,18 +2,18 @@
   "mcpServers": {
     "chrome-devtools": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-chrome-devtools"],
+      "args": ["-y", "chrome-devtools-mcp@1.16.0"],
       "description": "Chrome DevTools inspection, console logs, network monitoring, and DOM inspection"
     },
     "filesystem": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./"],
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2.4.3", "./"],
       "description": "Secure local workspace filesystem access for AI assistants"
     },
     "database": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://postgres:postgres@localhost:5432/__DB_NAME__"],
-      "description": "Read-only and schema inspection database connection for AI assistants"
+      "args": ["-y", "@modelcontextprotocol/server-postgres@0.6.2", "${DATABASE_URL}"],
+      "description": "Read-only and schema inspection database connection for AI assistants; set DATABASE_URL in your shell"
     }
   }
 }

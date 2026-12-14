@@ -27,9 +27,11 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Ensure DB is created on startup in development
-using (var scope = app.Services.CreateScope())
+// Ensure DB is created on startup in development when a database provider is configured
+var dbProvider = builder.Configuration.GetValue<string>("DatabaseProvider");
+if (!string.Equals(dbProvider, "none", StringComparison.OrdinalIgnoreCase))
 {
+    using var scope = app.Services.CreateScope();
     try
     {
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

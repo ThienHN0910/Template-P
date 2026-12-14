@@ -22,6 +22,14 @@ export function resolveCapabilities(
   selectedIds.add(`database/${config.persistence.database}`);
   selectedIds.add(`frontend/${config.frontend.framework}`);
 
+  if (config.capabilities.storage === 's3') selectedIds.add('storage/s3');
+  if (config.capabilities.cache === 'redis') selectedIds.add('cache/redis');
+  if (config.capabilities.email === 'smtp') selectedIds.add('email/smtp');
+  if (config.capabilities.observability === 'otel') selectedIds.add('observability/otel');
+  if (config.capabilities.loadBalancer) selectedIds.add('infra/lb');
+  if (config.ci?.provider === 'github' || config.ci?.provider === 'both') selectedIds.add('ci/github');
+  if (config.ci?.provider === 'gitlab' || config.ci?.provider === 'both') selectedIds.add('ci/gitlab');
+
   // Resolve dependencies transitively
   const queue = Array.from(selectedIds);
   while (queue.length > 0) {
@@ -40,6 +48,18 @@ export function resolveCapabilities(
   }
 
   const selectedCapabilities = Array.from(selectedIds).map((id) => registry.get(id)!);
+  const providedContracts = new Set(selectedCapabilities.flatMap((cap) => cap.provides));
+
+  // Verify required contracts are satisfied
+  for (const cap of selectedCapabilities) {
+    for (const req of cap.requires) {
+      if (!providedContracts.has(req.target)) {
+        throw new Error(
+          `Capability "${cap.id}" requires contract "${req.target}", which is not provided by the configuration.`,
+        );
+      }
+    }
+  }
 
   // Check conflicts
   for (const cap of selectedCapabilities) {

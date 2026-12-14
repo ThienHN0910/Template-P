@@ -31,6 +31,8 @@ export function buildExecutionPlan(
   return {
     projectName: resolution.config.project.name,
     supportTier: resolution.supportTier,
+    ciProvider: resolution.config.ci?.provider,
+    qualityGate: resolution.config.qualityGate,
     plannedCapabilities: resolution.orderedCapabilities.map((c) => c.id),
     filesToCreate: files,
     commands,

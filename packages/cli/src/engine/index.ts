@@ -1,6 +1,6 @@
 import { BUILTIN_PRESETS } from './configuration/presets.js';
-import { normalizeConfiguration } from './configuration/normalizer.js';
-import type { StackConfiguration } from './configuration/schema.js';
+import { normalizeConfiguration, normalizeQualityGate } from './configuration/normalizer.js';
+import type { CiProvider, StackConfiguration } from './configuration/schema.js';
 import { resolveCapabilities } from './resolver/resolver.js';
 import { buildExecutionPlan } from './planner/planner.js';
 import type { ExecutionPlan } from './planner/types.js';
@@ -19,6 +19,7 @@ export * from './planner/planner.js';
 export * from './planner/formatter.js';
 export * from './manifest/manifest.js';
 export * from './scaffolder.js';
+export * from './lifecycle/index.js';
 
 export interface DryRunOptions {
   preset?: string;
@@ -32,6 +33,10 @@ export interface DryRunOptions {
   db?: string;
   packageManager?: string;
   pm?: string;
+  ci?: CiProvider;
+  maxFileLines?: number;
+  maxFnLines?: number;
+  aiContext?: boolean;
 }
 
 const packageManagers = new Set(['pnpm', 'npm', 'bun']);
@@ -70,7 +75,7 @@ function configurationFromSelection(options: DryRunOptions): StackConfiguration 
         : 'dotnet');
   const architecture =
     arch ??
-    (backend === 'node' ? 'express-ddd' : backend === 'fastapi' ? 'modular' : 'webapi-ddd');
+    (backend === 'node' ? 'fastify-clean' : backend === 'fastapi' ? 'modular' : 'webapi-ddd');
   const frontend = options.frontend ?? 'vue3';
   const database = options.database ?? options.db ?? 'postgres';
   const packageManager = resolvePackageManager(options) ?? 'pnpm';
@@ -151,6 +156,12 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
     options.db !== undefined;
 
   let config: StackConfiguration;
+  const ciOverride = options.ci ? { provider: options.ci } : undefined;
+  const qualityGateOverride =
+    options.maxFileLines !== undefined || options.maxFnLines !== undefined
+      ? normalizeQualityGate({ maxFileLines: options.maxFileLines, maxFnLines: options.maxFnLines })
+      : undefined;
+
   if (options.preset) {
     if (hasSelection) {
       throw new Error(
@@ -169,9 +180,16 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
         name: options.name || presetConfig.project.name,
         packageManager: packageManager ?? presetConfig.project.packageManager,
       },
+      ...(ciOverride ? { ci: ciOverride } : {}),
+      ...(qualityGateOverride ? { qualityGate: qualityGateOverride } : {}),
     });
   } else if (hasSelection) {
-    config = configurationFromSelection(options);
+    const selected = configurationFromSelection(options);
+    config = normalizeConfiguration({
+      ...selected,
+      ...(ciOverride ? { ci: ciOverride } : {}),
+      ...(qualityGateOverride ? { qualityGate: qualityGateOverride } : {}),
+    });
   } else {
     // Bare --dry-run keeps the historical default preset. A package-manager
     // override still applies so the flag is never silently ignored.
@@ -183,12 +201,14 @@ export function executeDryRun(options: DryRunOptions): ExecutionPlan {
         name: options.name || presetConfig.project.name,
         packageManager: packageManager ?? presetConfig.project.packageManager,
       },
+      ...(ciOverride ? { ci: ciOverride } : {}),
+      ...(qualityGateOverride ? { qualityGate: qualityGateOverride } : {}),
     });
   }
 
   const resolution = resolveCapabilities(config);
   // Exact composer output: the dry-run file list is what scaffoldStack
   // would write, not a hard-coded approximation.
-  const { files } = collectScaffoldOperations(config);
+  const { files } = collectScaffoldOperations(config, { aiContext: options.aiContext });
   return buildExecutionPlan(resolution, files);
 }

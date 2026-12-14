@@ -8,23 +8,26 @@ var builder = WebApplication.CreateBuilder(args);
 var provider = builder.Configuration.GetValue<string>("DatabaseProvider")?.ToLowerInvariant() ?? "__DB_PROVIDER__";
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "__DB_CONNECTION__";
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+if (!string.Equals(provider, "none", StringComparison.OrdinalIgnoreCase))
 {
-    switch (provider)
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
     {
-        case "postgres":
-        case "postgresql":
-            options.UseNpgsql(connectionString);
-            break;
-        case "mysql":
-            options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
-            break;
-        case "sqlite":
-        default:
-            options.UseSqlite(connectionString);
-            break;
-    }
-});
+        switch (provider)
+        {
+            case "postgres":
+            case "postgresql":
+                options.UseNpgsql(connectionString);
+                break;
+            case "mysql":
+                options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+                break;
+            case "sqlite":
+            default:
+                options.UseSqlite(connectionString);
+                break;
+        }
+    });
+}
 
 // Services DI
 builder.Services.AddScoped<IProductService, ProductService>();
@@ -46,8 +49,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+if (!string.Equals(provider, "none", StringComparison.OrdinalIgnoreCase))
 {
+    using var scope = app.Services.CreateScope();
     try
     {
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
