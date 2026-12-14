@@ -5,6 +5,14 @@ semantic versioning for the published CLI.
 
 ## Unreleased
 
+## [3.1.1] - 2026-12-14
+
+### CI/CD & Patch Fixes
+
+- Generated `.github/workflows/ci.yml` no longer enables `actions/setup-node` `cache: pnpm`/`npm` before a lockfile is committed, preventing first-push failures on freshly scaffolded repositories, and removes the duplicate `quality:check` step already enforced by the dedicated `quality-gate` job in GitHub Actions and GitLab CI.
+- Isolated `postgres-compose-smoke` inside a cleaned temporary directory (`trap` cleanup) and added verification for `infra/compose.lb.yaml` alongside the five Compose profiles.
+- Updated bug-report issue template version placeholder to `3.1.1`.
+
 ## [3.1.0] - 2026-12-14
 
 ### CLI Lifecycle & Architecture

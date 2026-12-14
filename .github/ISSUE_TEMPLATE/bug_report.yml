@@ -15,7 +15,7 @@ body:
     attributes:
       label: CLI version
       description: Provide the exact installed version of @thienhn/create-template.
-      placeholder: "@thienhn/create-template 3.0.0"
+      placeholder: "@thienhn/create-template 3.1.1"
     validations:
       required: true
   - type: textarea
