@@ -143,6 +143,11 @@ describe('Ticket 04 Multi-CI, Quality Gates, and Compose Profiles', () => {
     expect(compose).toContain('mailpit:');
     expect(compose).toContain('otel-collector:');
     expect(compose).toContain('nginx-lb:');
+    expect(compose).toContain('http://localhost:5000/api/health');
+    expect(compose).toContain('http://localhost:9000/minio/health/live');
+
+    const dockerfile = fs.readFileSync(path.join(target, 'apps/backend/Dockerfile'), 'utf8');
+    expect(dockerfile).toContain('curl');
 
     const lbConf = fs.readFileSync(path.join(target, 'infra/nginx/lb.conf'), 'utf8');
     expect(lbConf).toContain('upstream backend_upstream');

@@ -24,10 +24,10 @@ semantic versioning for the published CLI.
   - Policy-based RBAC (`Role`, `Permission`, `/api/v1/admin/users`, `/api/v1/admin/roles`), database-persisted refresh-token rotation (`/api/v1/auth/refresh`) and revocation (`/api/v1/auth/logout`).
   - Full `Products` CRUD (`/api/v1/products` paginated/searchable `GET`, `GET/{id}`, `POST`, `PUT`, `DELETE`) and `/api/v1/storage/upload`.
   - Application capability ports (`IStorageService`, `IEmailSender`, `ICacheService`, `IBackgroundJobQueue`) with zero-infra default adapters paired with opt-in S3/R2/MinIO, Redis, SMTP, and OpenTelemetry adapters.
-  - Global RFC ProblemDetails exception handling, correlation IDs, fixed-window rate limiting, and `/api/health/ready`.
+  - Global RFC ProblemDetails exception handling, correlation IDs, fixed-window rate limiting, `/api/health/ready`, Scalar interactive OpenAPI UI (`/scalar/v1` in Development), and `API.http` REST request collection.
 - Upgraded Golden Vue 3 & React frontends + `@project/api-client`:
   - Automatic single-flight 401 token refresh retry, Products CRUD + search + pagination + image upload, Admin RBAC management page, Profile page, persistent Dark/Light theme, `en`/`vi` i18n switching, and toast notifications.
-- Added cross-stack CI quality gates (`scripts/check-quality-gates.mjs` + GitHub Actions / GitLab CI jobs) and lightweight `infra/compose.yaml` opt-in profiles (`storage` MinIO, `cache` Redis, `email` Mailpit, `otel`, `lb` Nginx load balancer).
+- Added cross-stack CI quality gates (`scripts/check-quality-gates.mjs` + GitHub Actions / GitLab CI jobs) and lightweight `infra/compose.yaml` opt-in profiles (`storage` MinIO, `cache` Redis, `email` Mailpit, `otel`, `lb` Nginx load balancer) with container healthchecks.
 
 ### CI fixes
 

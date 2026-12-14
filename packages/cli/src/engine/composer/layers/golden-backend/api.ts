@@ -30,6 +30,7 @@ export function getGoldenApiOperations(database: 'postgresql' | 'sqlite'): FileO
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="${NUGET_VERSIONS['OpenTelemetry.Exporter.OpenTelemetryProtocol']}" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="${NUGET_VERSIONS['OpenTelemetry.Extensions.Hosting']}" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="${NUGET_VERSIONS['OpenTelemetry.Instrumentation.AspNetCore']}" />
+    <PackageReference Include="Scalar.AspNetCore" Version="${NUGET_VERSIONS['Scalar.AspNetCore']}" />
   </ItemGroup>
 </Project>
 `;
@@ -1053,6 +1054,7 @@ using API.Middleware;
 using Application.Common.Interfaces;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -1104,6 +1106,7 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseCors("Frontend");
@@ -1126,6 +1129,73 @@ app.Run();
 public partial class Program
 {
 }
+`;
+
+  const apiHttp = `@BaseUrl = http://localhost:5000
+
+### Health check
+GET {{BaseUrl}}/api/health
+
+### Readiness check (database connectivity)
+GET {{BaseUrl}}/api/health/ready
+
+### OpenAPI JSON specification (Development)
+GET {{BaseUrl}}/openapi/v1.json
+
+### Register a user
+# @name register
+POST {{BaseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "dev@example.local",
+  "password": "DevPassword123!",
+  "displayName": "Developer"
+}
+
+### Sign in (assigns @token from response)
+# @name login
+POST {{BaseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "dev@example.local",
+  "password": "DevPassword123!"
+}
+
+@token = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+### Current profile
+GET {{BaseUrl}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+
+### Rotate refresh token
+POST {{BaseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### List products (paginated & searchable)
+GET {{BaseUrl}}/api/v1/products?search=&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Create product
+POST {{BaseUrl}}/api/v1/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Sample Product",
+  "description": "Created from API.http",
+  "price": 29.99
+}
+
+### Admin: list users (requires Admin role)
+GET {{BaseUrl}}/api/v1/admin/users
+Authorization: Bearer {{token}}
 `;
 
   const appsettings = {
@@ -1451,6 +1521,7 @@ EndGlobal
     { kind: 'createFile', path: 'apps/backend/src/API/Jobs/QueuedHostedService.cs', content: queuedHostedService },
     { kind: 'createFile', path: 'apps/backend/src/API/Extensions/ServiceCollectionExtensions.cs', content: serviceExtensions },
     { kind: 'createFile', path: 'apps/backend/src/API/Program.cs', content: programCs },
+    { kind: 'createFile', path: 'apps/backend/src/API/API.http', content: apiHttp },
     { kind: 'createFile', path: 'apps/backend/src/API/appsettings.json', content: JSON.stringify(appsettings, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/backend/src/API/appsettings.Development.json', content: JSON.stringify(appsettingsDev, null, 2) + '\n' },
     { kind: 'createFile', path: 'apps/backend/src/API/Properties/launchSettings.json', content: JSON.stringify(launchSettings, null, 2) + '\n' },

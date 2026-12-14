@@ -42,9 +42,13 @@ describe('Ticket 02 Golden Backend DDD, RBAC, and Ports', () => {
       'apps/backend/src/API/Middleware/CorrelationIdMiddleware.cs',
       'apps/backend/src/API/Controllers/StorageController.cs',
       'apps/backend/src/API/Controllers/AdminController.cs',
+      'apps/backend/src/API/API.http',
     ]) {
       expect(fs.existsSync(path.join(target, rel)), rel).toBe(true);
     }
+
+    const programCs = fs.readFileSync(path.join(target, 'apps/backend/src/API/Program.cs'), 'utf8');
+    expect(programCs).toContain('MapScalarApiReference');
 
     const { stdout } = await execFileAsync(
       'dotnet',

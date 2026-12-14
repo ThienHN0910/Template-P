@@ -87,6 +87,7 @@ export const NUGET_VERSIONS = {
   'OpenTelemetry.Exporter.OpenTelemetryProtocol': '1.21.0',
   'OpenTelemetry.Extensions.Hosting': '1.21.0',
   'OpenTelemetry.Instrumentation.AspNetCore': '1.21.0',
+  'Scalar.AspNetCore': '3.5.0',
   'SQLitePCLRaw.bundle_e_sqlite3': '3.0.5',
   'xunit.v3': '4.0.4',
 } as const;
